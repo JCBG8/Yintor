@@ -18,6 +18,7 @@ js/data.js        Productos, variantes, colores y precios (COP)
 js/devices.js     Ilustraciones SVG de cada equipo, coloreadas por variante
 js/gallery.js     Fotos por ángulo de cada producto (assets/products/<id>/)
 js/color-photos.js Fotos por color de cada producto (assets/products/<id>/<color>/)
+js/spin3d.js      Caras reales (frente y reverso) para el giro 3D del inicio
 js/app.js         Enrutador por hash (#/inicio, #/catalogo, #/producto/:id, …) y vistas
 ```
 

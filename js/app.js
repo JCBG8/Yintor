@@ -214,6 +214,17 @@
     ${payStrip()}`;
   }
 
+  /* Modelo 3D con las fotos reales (frente y reverso) y grosor; si no hay fotos, la ilustración */
+  function spinModel(p, c) {
+    const m = ((window.SPIN3D || {})[p.id] || {})[c];
+    if (!m) return `<div class="spin3d__face">${deviceSVG(p, c)}</div>
+          <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, c)}</div>`;
+    const n = 7, layers = Array.from({ length: n }, (_, k) => `<img class="p3__layer" src="${m.b}" alt="" style="--z:${(-m.d / 2 + 1 + k * (m.d - 2) / (n - 1)).toFixed(2)}px"/>`).join('');
+    return `<div class="p3" style="--a:${m.a};--d:${m.d}px" role="img" aria-label="${esc(p.name)} en 3D">
+          <img class="p3__face p3__back" src="${m.b}" alt="" decoding="async"/>${layers}
+          <img class="p3__face p3__front" src="${m.f}" alt="" decoding="async"/></div>`;
+  }
+
   function slide(p, i) {
     const s = getSel(p);
     const v = p.variants[s.vi];
@@ -228,10 +239,7 @@
         <div><strong>${allColors(p).length}</strong><span>${allColors(p).length === 1 ? 'color' : 'colores'}</span></div>
       </div>
       <div class="slide__media"><div class="slide__glow" style="--c:${COLORS[s.color].hex}"></div>
-        <div class="spin3d"><div class="spin3d__rot">
-          <div class="spin3d__face">${deviceSVG(p, s.color)}</div>
-          <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, s.color)}</div>
-        </div></div></div>
+        <div class="spin3d"><div class="spin3d__rot">${spinModel(p, s.color)}</div></div></div>
     </div>`;
   }
 

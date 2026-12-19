@@ -617,3 +617,11 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .brandlogo--motorola img { height: 44px; }
 .brandlogo--samsung img { height: auto; width: 190px; }
 .brandlogo--apple img { height: 56px; }
+
+/* ---------- Celular real en 3D (vista previa del inicio) ---------- */
+.p3 { position: absolute; left: 50%; top: 50%; height: 92%; aspect-ratio: var(--a); transform: translate(-50%, -50%); transform-style: preserve-3d; }
+.p3 img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; user-select: none; }
+.p3__front { transform: translateZ(calc(var(--d) / 2)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.p3__back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.p3__layer { transform: translateZ(var(--z)); filter: brightness(.42) saturate(.8); }
+.slide:not(.on) .spin3d__rot { animation-play-state: paused; }
