@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yintor · Tecnología al alcance de tu mano</title>
+  <meta name="description" content="Yintor: celulares, tablets, portátiles, wearables, audio y accesorios de Xiaomi, POCO, Motorola, Samsung y Apple." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+
+  <header class="nav" id="nav">
+    <div class="nav__inner">
+      <a class="brand" href="#/inicio" aria-label="Yintor, inicio">
+        <span class="brand__mark">Y</span>
+        <span class="brand__text">YINTOR<small>tecnología</small></span>
+      </a>
+      <nav class="nav__links" id="navLinks" aria-label="Principal">
+        <a href="#/inicio" data-route="inicio">Inicio</a>
+        <a href="#/catalogo" data-route="catalogo">Catálogo</a>
+        <a href="#/marcas" data-route="marcas">Marcas</a>
+        <a href="#/comparar" data-route="comparar">Comparar</a>
+        <a href="#/nosotros" data-route="nosotros">Nosotros</a>
+      </nav>
+      <div class="nav__actions">
+        <button class="icon-btn" id="searchBtn" aria-label="Buscar" title="Buscar (Ctrl + K)"></button>
+        <a class="icon-btn quote-btn" href="#/cotizacion" aria-label="Cotización" title="Mi cotización"><span id="quoteIcon"></span><b id="quoteCount" class="badge" hidden>0</b></a>
+        <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema" title="Cambiar tema"></button>
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menú" aria-expanded="false"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div>
+        <a class="brand" href="#/inicio"><span class="brand__mark">Y</span><span class="brand__text">YINTOR<small>tecnología</small></span></a>
+        <p class="muted">Celulares, tablets, portátiles, wearables, audio y accesorios de las mejores marcas.</p>
+      </div>
+      <div>
+        <h4>Explorar</h4>
+        <a href="#/catalogo">Catálogo</a><a href="#/marcas">Marcas</a><a href="#/comparar">Comparar</a><a href="#/cotizacion">Mi cotización</a>
+      </div>
+      <div>
+        <h4>Medios de pago</h4>
+        <p class="muted">Transferencia virtual o efectivo.</p>
+        <p class="muted small">Precios en pesos colombianos (COP). Sujetos a disponibilidad de inventario.</p>
+      </div>
+    </div>
+    <div class="footer__bottom">© <span id="year"></span> Yintor · <span class="muted">↑↓ navegar · Enter abrir · Esc cerrar · Ctrl+K buscar</span></div>
+  </footer>
+
+  <!-- Paleta de búsqueda -->
+  <div class="palette" id="palette" hidden>
+    <div class="palette__backdrop" data-close></div>
+    <div class="palette__box" role="dialog" aria-modal="true" aria-label="Buscar productos">
+      <div class="palette__head">
+        <span class="palette__icon" id="paletteIcon"></span>
+        <input id="paletteInput" type="text" placeholder="Busca un producto, marca o categoría…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="palette__list" id="paletteList" role="listbox"></ul>
+      <div class="palette__foot">↑↓ navegar · Enter abrir · Esc cerrar</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

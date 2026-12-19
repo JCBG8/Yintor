@@ -1,0 +1,867 @@
+/* =========================================================
+   Yintor SPA · enrutador por hash + vistas interactivas
+   ========================================================= */
+(() => {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const app = $('#app');
+  const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------------- Estado persistente ---------------- */
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('yintor-' + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('yintor-' + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } },
+  };
+  let quote = store.get('quote', []);      // [{pid, vi, color, qty}]
+  let compare = store.get('compare', []);  // [pid]
+  const sel = {};                          // selección por producto {vi, color}
+
+  const getSel = (p) => {
+    if (!sel[p.id]) sel[p.id] = { vi: 0, color: p.variants[0].colors[0] };
+    return sel[p.id];
+  };
+  const currentPrice = (p) => { const s = getSel(p); return priceOf(p.variants[s.vi], s.color); };
+
+  const filters = { q: '', brands: new Set(), cats: new Set(), net: 'all', max: null, sort: 'relevancia' };
+
+  /* ---------------- Utilidades UI ---------------- */
+  function toast(msg) {
+    const t = $('#toast');
+    t.innerHTML = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function animateNumber(el, to, dur = 600) {
+    const from = Number(el.dataset.value || 0);
+    el.dataset.value = to;
+    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmtCOP(to); return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmtCOP(from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function updateBadges() {
+    const n = quote.reduce((a, i) => a + i.qty, 0);
+    const b = $('#quoteCount'); b.textContent = n; b.hidden = n === 0;
+    const cb = $('#compareBar');
+    if (cb) renderCompareBar();
+  }
+
+  function addToQuote(pid, qty = 1) {
+    const p = byId[pid], s = getSel(p);
+    const found = quote.find(i => i.pid === pid && i.vi === s.vi && i.color === s.color);
+    if (found) found.qty += qty; else quote.push({ pid, vi: s.vi, color: s.color, qty });
+    store.set('quote', quote); updateBadges();
+    const q = $('#quoteCount'); q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop');
+    toast(`<b>${esc(p.name)}</b> · ${esc(COLORS[s.color].name)} agregado a tu cotización`);
+  }
+
+  function toggleCompare(pid) {
+    if (compare.includes(pid)) compare = compare.filter(x => x !== pid);
+    else {
+      if (compare.length >= 3) { toast('Puedes comparar hasta <b>3 productos</b>'); return; }
+      compare.push(pid);
+      toast(`<b>${esc(byId[pid].name)}</b> agregado al comparador`);
+    }
+    store.set('compare', compare);
+    $$(`[data-action="compare"][data-pid="${pid}"]`).forEach(b => b.classList.toggle('on', compare.includes(pid)));
+    renderCompareBar();
+  }
+
+  /* ---------------- Componentes ---------------- */
+  const swatches = (p, size = '') => {
+    const s = getSel(p), v = p.variants[s.vi];
+    return `<div class="swatches ${size}" role="radiogroup" aria-label="Color">
+      ${v.colors.map(c => `<button class="sw ${c === s.color ? 'on' : ''}" style="--c:${COLORS[c].hex}" data-action="swatch" data-pid="${p.id}" data-color="${c}"
+        role="radio" aria-checked="${c === s.color}" title="${COLORS[c].name}" aria-label="${COLORS[c].name}"></button>`).join('')}
+    </div>`;
+  };
+  const variantBtns = (p, big = false) => {
+    if (p.variants.length < 2 && !big) return '';
+    const s = getSel(p);
+    return `<div class="variants ${big ? 'big' : ''}" role="radiogroup" aria-label="Capacidad">
+      ${p.variants.map((v, i) => `<button class="vbtn ${i === s.vi ? 'on' : ''}" data-action="variant" data-pid="${p.id}" data-vi="${i}" role="radio" aria-checked="${i === s.vi}">
+        <span>${esc(v.label)}</span>${big ? `<small>${fmtCOP(Math.min(...v.colors.map(c => priceOf(v, c))))}</small>` : ''}</button>`).join('')}
+    </div>`;
+  };
+
+  function card(p) {
+    const s = getSel(p);
+    const many = p.variants.length > 1 || p.variants.some(v => v.colorPrice);
+    return `<article class="card reveal" data-card="${p.id}">
+      <a class="card__media" href="#/producto/${p.id}" aria-label="Ver ${esc(p.name)}">
+        <div class="card__glow" style="--c:${COLORS[s.color].hex}"></div>
+        <div class="card__svg">${deviceSVG(p, s.color)}</div>
+        ${p.network ? `<span class="pill pill--net">${p.network}</span>` : ''}
+      </a>
+      <div class="card__body">
+        <div class="card__meta"><span class="brandtag">${BRANDS[p.brand].name}</span><span class="muted small">${CATEGORIES[p.category].name}</span></div>
+        <h3 class="card__title"><a href="#/producto/${p.id}">${esc(p.name)}</a></h3>
+        ${variantBtns(p)}
+        <div class="card__row">
+          ${swatches(p)}
+          <span class="muted small card__color">${COLORS[s.color].name}</span>
+        </div>
+        <div class="card__foot">
+          <div class="price">${many ? '<small>Precio</small>' : '<small>Precio</small>'}<strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong></div>
+          <div class="card__actions">
+            <button class="icon-btn sm ${compare.includes(p.id) ? 'on' : ''}" data-action="compare" data-pid="${p.id}" title="Comparar" aria-label="Comparar ${esc(p.name)}">${ICONS.compare}</button>
+            <button class="btn btn--primary sm" data-action="add" data-pid="${p.id}">${ICONS.bag}<span>Cotizar</span></button>
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function refreshProduct(pid) {
+    const p = byId[pid], s = getSel(p);
+    // tarjetas
+    $$(`[data-card="${pid}"]`).forEach(c => {
+      c.querySelector('.card__svg').innerHTML = deviceSVG(p, s.color);
+      c.querySelector('.card__glow').style.setProperty('--c', COLORS[s.color].hex);
+      c.querySelector('.card__color').textContent = COLORS[s.color].name;
+      const sw = c.querySelector('.swatches'); sw.outerHTML = swatches(p);
+      const vb = c.querySelector('.variants'); if (vb) vb.outerHTML = variantBtns(p);
+    });
+    // detalle
+    const d = $(`[data-detail="${pid}"]`);
+    if (d) {
+      const stage = $('#stageSvg');
+      stage.classList.remove('swap'); void stage.offsetWidth; stage.classList.add('swap');
+      stage.innerHTML = deviceSVG(p, s.color);
+      $('#stageGlow').style.setProperty('--c', COLORS[s.color].hex);
+      $('#colorName').textContent = COLORS[s.color].name;
+      $('#detailSwatches').innerHTML = swatches(p, 'lg');
+      $('#detailVariants').innerHTML = variantBtns(p, true);
+      $('#detailThumbs').innerHTML = thumbs(p);
+      $('#specStorage') && ($('#specStorage').textContent = p.variants[s.vi].label);
+    }
+    $$(`[data-price="${pid}"]`).forEach(el => animateNumber(el, currentPrice(p)));
+  }
+
+  /* ---------------- Vistas ---------------- */
+
+  function viewHome() {
+    const featured = PRODUCTS.filter(p => p.featured);
+    const totalColors = PRODUCTS.reduce((a, p) => a + allColors(p).length, 0);
+    const minAll = Math.min(...PRODUCTS.map(minPrice));
+    return `
+    <section class="hero">
+      <div class="hero__bg" aria-hidden="true"></div>
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <span class="eyebrow"><i></i> Nueva temporada · Diciembre 2026</span>
+          <h1>Tecnología que <span class="hl">te mueve</span>, al precio que buscas</h1>
+          <p class="lead">En <b>Yintor</b> encuentras celulares, tablets, portátiles, wearables, audio y accesorios de
+            <b>Xiaomi, POCO, Motorola, Samsung y Apple</b>. Explora cada equipo, elige tu color y conoce su precio al instante.</p>
+          <div class="chips">
+            ${Object.entries(CATEGORIES).map(([k, c]) => `<a class="chip" href="#/catalogo?cat=${k}">${c.name}</a>`).join('')}
+          </div>
+          <div class="cta">
+            <a class="btn btn--primary lg" href="#/catalogo">${ICONS.phone}<span>Explorar el catálogo</span></a>
+            <a class="btn btn--ghost lg" href="#/comparar">${ICONS.compare}<span>Comparar equipos</span></a>
+          </div>
+        </div>
+        <div class="showcase" id="showcase" aria-roledescription="carrusel">
+          <div class="showcase__slides">
+            ${featured.map((p, i) => slide(p, i)).join('')}
+          </div>
+          <div class="showcase__ctrl">
+            <button class="icon-btn sm" data-show="prev" aria-label="Producto anterior">${ICONS.arrowL}</button>
+            <div class="dots">${featured.map((p, i) => `<button class="dot ${i === 0 ? 'on' : ''}" data-show="${i}" aria-label="Ver ${esc(p.name)}"></button>`).join('')}</div>
+            <button class="icon-btn sm" data-show="next" aria-label="Producto siguiente">${ICONS.arrowR}</button>
+            <div class="progress"><i id="showProg"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats wrap">
+      <div class="stat reveal"><strong data-count="${PRODUCTS.length}">0</strong><span>productos</span></div>
+      <div class="stat reveal"><strong data-count="${Object.keys(BRANDS).length}">0</strong><span>marcas</span></div>
+      <div class="stat reveal"><strong data-count="${totalColors}">0</strong><span>variantes de color</span></div>
+      <div class="stat reveal"><strong>${fmtCOP(minAll)}</strong><span>precio desde</span></div>
+    </section>
+
+    <section class="wrap section">
+      <header class="sec-head reveal"><span class="kicker">Categorías</span><h2>¿Qué estás buscando?</h2></header>
+      <div class="cats">
+        ${Object.entries(CATEGORIES).map(([k, c]) => {
+          const n = PRODUCTS.filter(p => p.category === k);
+          return `<a class="cat reveal" href="#/catalogo?cat=${k}">
+            <span class="cat__icon">${ICONS[c.icon]}</span>
+            <span class="cat__name">${c.name}</span>
+            <span class="muted small">${c.desc}</span>
+            <span class="cat__foot"><b>${n.length}</b> productos · desde ${fmtShort(Math.min(...n.map(minPrice)))}</span>
+          </a>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <header class="sec-head reveal"><span class="kicker">Mapa de precios</span><h2>Cada producto, ubicado por marca y precio</h2>
+        <p class="muted">Pasa el cursor sobre un punto para ver el equipo; haz clic para abrir su ficha. Escala logarítmica.</p></header>
+      <div class="pricemap reveal" id="pricemap">
+        <div class="pricemap__filters" id="pmFilters">
+          <button class="chip on" data-pm="all">Todos</button>
+          ${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip" data-pm="${k}">${c.name}</button>`).join('')}
+        </div>
+        <div class="pricemap__chart" id="pmChart"></div>
+        <div class="pricemap__tip" id="pmTip" hidden></div>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <header class="sec-head reveal row"><div><span class="kicker">Destacados</span><h2>Los más buscados</h2></div>
+        <a class="btn btn--ghost" href="#/catalogo">Ver todo ${ICONS.arrowR}</a></header>
+      <div class="grid">${featured.slice(0, 8).map(card).join('')}</div>
+    </section>
+
+    ${payStrip()}`;
+  }
+
+  function slide(p, i) {
+    const s = getSel(p);
+    const v = p.variants[s.vi];
+    return `<div class="slide ${i === 0 ? 'on' : ''}" data-slide="${i}">
+      <div class="slide__head">
+        <div><span class="brandtag">${BRANDS[p.brand].name}</span><h3>${esc(p.name)}</h3></div>
+        <a class="btn btn--ghost sm" href="#/producto/${p.id}">Ver ficha →</a>
+      </div>
+      <div class="slide__stats">
+        <div><strong>${fmtShort(minPrice(p))}</strong><span>desde</span></div>
+        <div><strong>${esc(v.label)}</strong><span>${p.category === 'celulares' || p.category === 'laptops' ? 'RAM + almac.' : 'versión'}</span></div>
+        <div><strong>${allColors(p).length}</strong><span>${allColors(p).length === 1 ? 'color' : 'colores'}</span></div>
+      </div>
+      <div class="slide__media"><div class="slide__glow" style="--c:${COLORS[s.color].hex}"></div>${deviceSVG(p, s.color)}</div>
+    </div>`;
+  }
+
+  const payStrip = () => `
+    <section class="wrap section">
+      <div class="pay reveal">
+        <div class="pay__item">${ICONS.transfer}<div><b>Transferencia virtual</b><span class="muted small">Paga desde tu banco o billetera digital.</span></div></div>
+        <div class="pay__item">${ICONS.cash}<div><b>Efectivo</b><span class="muted small">Paga de contado al recibir o en punto.</span></div></div>
+        <div class="pay__item">${ICONS.shield}<div><b>Equipos originales</b><span class="muted small">Productos nuevos y sellados.</span></div></div>
+        <div class="pay__item">${ICONS.bag}<div><b>Cotiza sin compromiso</b><span class="muted small">Arma tu lista y compártela.</span></div></div>
+      </div>
+    </section>`;
+
+  /* ---- Mapa de precios (visualización) ---- */
+  function drawPriceMap(cat = 'all') {
+    const el = $('#pmChart'); if (!el) return;
+    const items = PRODUCTS.filter(p => cat === 'all' || p.category === cat);
+    const brands = Object.keys(BRANDS);
+    const lo = Math.log10(20000), hi = Math.log10(12000000);
+    const W = 1000, rowH = 64, padL = 120, padR = 30, top = 20, H = top + brands.length * rowH + 40;
+    const x = (v) => padL + (Math.log10(v) - lo) / (hi - lo) * (W - padL - padR);
+    const ticks = [30000, 100000, 300000, 1000000, 3000000, 10000000];
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="pm-svg" role="img" aria-label="Precios por marca">`;
+    ticks.forEach(t => {
+      svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H - 34}" class="pm-grid"/>
+              <text x="${x(t)}" y="${H - 12}" text-anchor="middle" class="pm-tick">${fmtShort(t)}</text>`;
+    });
+    brands.forEach((b, i) => {
+      const y = top + i * rowH + rowH / 2;
+      const list = items.filter(p => p.brand === b);
+      svg += `<text x="${padL - 18}" y="${y + 5}" text-anchor="end" class="pm-label">${BRANDS[b].name}</text>
+              <line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" class="pm-track"/>`;
+      if (list.length) {
+        const mn = Math.min(...list.map(minPrice)), mx = Math.max(...list.map(maxPrice));
+        svg += `<line x1="${x(mn)}" x2="${x(mx)}" y1="${y}" y2="${y}" class="pm-range"/>`;
+      }
+      list.forEach((p, j) => {
+        const jitter = ((j % 3) - 1) * 12;
+        const c = COLORS[getSel(p).color].hex;
+        svg += `<g class="pm-dot" data-pid="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)} ${fmtCOP(minPrice(p))}">
+          <circle cx="${x(minPrice(p))}" cy="${y + jitter}" r="11" fill="${c}" class="pm-fill"/>
+          <circle cx="${x(minPrice(p))}" cy="${y + jitter}" r="11" class="pm-ring"/></g>`;
+      });
+    });
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+
+  function bindPriceMap() {
+    const chart = $('#pmChart'), tip = $('#pmTip'), box = $('#pricemap');
+    if (!chart) return;
+    drawPriceMap();
+    $('#pmFilters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pm]'); if (!b) return;
+      $$('#pmFilters .chip').forEach(c => c.classList.toggle('on', c === b));
+      drawPriceMap(b.dataset.pm);
+    });
+    const show = (g, ev) => {
+      const p = byId[g.dataset.pid];
+      tip.innerHTML = `<div class="tip__svg">${deviceSVG(p, getSel(p).color)}</div><div><span class="brandtag">${BRANDS[p.brand].name}</span>
+        <b>${esc(p.name)}</b><span class="muted small">${p.variants.map(v => esc(v.label)).join(' · ')}</span><strong>${fmtCOP(minPrice(p))}${maxPrice(p) > minPrice(p) ? ' – ' + fmtCOP(maxPrice(p)) : ''}</strong></div>`;
+      tip.hidden = false;
+      const r = box.getBoundingClientRect(), gr = g.getBoundingClientRect();
+      let left = gr.left - r.left + gr.width / 2 - 140;
+      left = Math.max(8, Math.min(left, r.width - 288));
+      tip.style.left = left + 'px';
+      tip.style.top = (gr.top - r.top - tip.offsetHeight - 12) + 'px';
+    };
+    chart.addEventListener('mouseover', (e) => { const g = e.target.closest('.pm-dot'); if (g) show(g, e); });
+    chart.addEventListener('focusin', (e) => { const g = e.target.closest('.pm-dot'); if (g) show(g, e); });
+    chart.addEventListener('mouseleave', () => { tip.hidden = true; });
+    chart.addEventListener('click', (e) => { const g = e.target.closest('.pm-dot'); if (g) location.hash = '#/producto/' + g.dataset.pid; });
+    chart.addEventListener('keydown', (e) => { const g = e.target.closest('.pm-dot'); if (g && e.key === 'Enter') location.hash = '#/producto/' + g.dataset.pid; });
+  }
+
+  /* ---- Carrusel destacado ---- */
+  let showTimer = null;
+  function bindShowcase() {
+    const root = $('#showcase'); if (!root) return;
+    const slides = $$('.slide', root), dots = $$('.dot', root), prog = $('#showProg');
+    let i = 0, paused = false, t0 = performance.now();
+    const DUR = 5500;
+    const go = (n) => {
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, k) => s.classList.toggle('on', k === i));
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+      t0 = performance.now();
+    };
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-show]'); if (!b) return;
+      const v = b.dataset.show;
+      go(v === 'prev' ? i - 1 : v === 'next' ? i + 1 : Number(v));
+    });
+    root.addEventListener('mouseenter', () => { paused = true; });
+    root.addEventListener('mouseleave', () => { paused = false; t0 = performance.now() - (parseFloat(prog.style.width) || 0) / 100 * DUR; });
+    cancelAnimationFrame(showTimer);
+    const tick = (t) => {
+      if (!document.body.contains(root)) return;
+      if (!paused) {
+        const k = (t - t0) / DUR;
+        prog.style.width = Math.min(100, k * 100) + '%';
+        if (k >= 1) go(i + 1);
+      }
+      showTimer = requestAnimationFrame(tick);
+    };
+    showTimer = requestAnimationFrame(tick);
+  }
+
+  /* ---- Catálogo ---- */
+  function viewCatalog(params) {
+    if (params.cat) { filters.cats = new Set([params.cat]); }
+    if (params.marca) { filters.brands = new Set([params.marca]); }
+    if (params.q !== undefined) filters.q = params.q;
+    const maxAll = Math.max(...PRODUCTS.map(maxPrice));
+    if (filters.max === null) filters.max = maxAll;
+    return `
+    <section class="page-head">
+      <div class="wrap">
+        <span class="kicker">Catálogo</span>
+        <h1>Todos nuestros <span class="hl">productos</span></h1>
+        <p class="muted">Filtra por marca, categoría, red y precio. Cambia el color de cada equipo directamente en la tarjeta.</p>
+      </div>
+    </section>
+    <section class="wrap catalog">
+      <aside class="filters" id="filters" aria-label="Filtros">
+        <div class="field">
+          <label for="fq">Buscar</label>
+          <div class="input-ico">${ICONS.search}<input id="fq" type="search" placeholder="Ej: iPhone, 512, Redmi…" value="${esc(filters.q)}"/></div>
+        </div>
+        <div class="field">
+          <label>Marca</label>
+          <div class="chips wrap-chips">${Object.entries(BRANDS).map(([k, b]) => `<button class="chip ${filters.brands.has(k) ? 'on' : ''}" data-f="brand" data-v="${k}">${b.name}</button>`).join('')}</div>
+        </div>
+        <div class="field">
+          <label>Categoría</label>
+          <div class="chips wrap-chips">${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip ${filters.cats.has(k) ? 'on' : ''}" data-f="cat" data-v="${k}">${c.name}</button>`).join('')}</div>
+        </div>
+        <div class="field">
+          <label>Red (celulares)</label>
+          <div class="seg">${['all', '5G', '4G'].map(n => `<button class="${filters.net === n ? 'on' : ''}" data-f="net" data-v="${n}">${n === 'all' ? 'Todas' : n}</button>`).join('')}</div>
+        </div>
+        <div class="field">
+          <label for="fmax">Precio máximo <b id="fmaxV">${fmtCOP(filters.max)}</b></label>
+          <input id="fmax" type="range" min="30000" max="${maxAll}" step="10000" value="${filters.max}"/>
+          <div class="range-lbl muted small"><span>$30 mil</span><span>${fmtShort(maxAll)}</span></div>
+        </div>
+        <button class="btn btn--ghost full" data-f="reset">Limpiar filtros</button>
+      </aside>
+      <div class="catalog__main">
+        <div class="toolbar">
+          <span id="resCount" class="muted"></span>
+          <label class="sort">Ordenar
+            <select id="fsort">
+              ${[['relevancia', 'Relevancia'], ['asc', 'Precio: menor a mayor'], ['desc', 'Precio: mayor a menor'], ['az', 'Nombre A–Z']]
+                .map(([v, l]) => `<option value="${v}" ${filters.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="grid" id="catGrid"></div>
+      </div>
+    </section>`;
+  }
+
+  function applyFilters() {
+    const q = norm(filters.q.trim());
+    let list = PRODUCTS.filter(p => {
+      if (filters.brands.size && !filters.brands.has(p.brand)) return false;
+      if (filters.cats.size && !filters.cats.has(p.category)) return false;
+      if (filters.net !== 'all' && p.network !== filters.net) return false;
+      if (minPrice(p) > filters.max) return false;
+      if (q) {
+        const hay = norm([p.name, BRANDS[p.brand].name, CATEGORIES[p.category].name, p.network || '', ...p.variants.map(v => v.label),
+          ...allColors(p).map(c => COLORS[c].name)].join(' '));
+        if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+      }
+      return true;
+    });
+    if (filters.sort === 'asc') list.sort((a, b) => minPrice(a) - minPrice(b));
+    if (filters.sort === 'desc') list.sort((a, b) => minPrice(b) - minPrice(a));
+    if (filters.sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const grid = $('#catGrid');
+    grid.innerHTML = list.length ? list.map(card).join('')
+      : `<div class="empty"><b>No encontramos productos con esos filtros.</b><p class="muted">Prueba ampliando el precio máximo o quitando algún filtro.</p>
+         <button class="btn btn--primary" data-f="reset">Limpiar filtros</button></div>`;
+    $('#resCount').innerHTML = `<b>${list.length}</b> de ${PRODUCTS.length} productos`;
+    reveal();
+  }
+
+  function bindCatalog() {
+    const root = $('.catalog'); if (!root) return;
+    applyFilters();
+    $('#fq').addEventListener('input', (e) => { filters.q = e.target.value; applyFilters(); });
+    $('#fsort').addEventListener('change', (e) => { filters.sort = e.target.value; applyFilters(); });
+    $('#fmax').addEventListener('input', (e) => { filters.max = Number(e.target.value); $('#fmaxV').textContent = fmtCOP(filters.max); applyFilters(); });
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      const f = b.dataset.f, v = b.dataset.v;
+      if (f === 'brand' || f === 'cat') {
+        const set = f === 'brand' ? filters.brands : filters.cats;
+        set.has(v) ? set.delete(v) : set.add(v);
+        b.classList.toggle('on', set.has(v));
+      } else if (f === 'net') {
+        filters.net = v; $$('.seg button', root).forEach(x => x.classList.toggle('on', x === b));
+      } else if (f === 'reset') {
+        filters.q = ''; filters.brands.clear(); filters.cats.clear(); filters.net = 'all'; filters.max = null; filters.sort = 'relevancia';
+        history.replaceState(null, '', '#/catalogo'); render(); return;
+      }
+      applyFilters();
+    });
+  }
+
+  /* ---- Detalle ---- */
+  const thumbs = (p) => {
+    const s = getSel(p), v = p.variants[s.vi];
+    return v.colors.map(c => `<button class="thumb ${c === s.color ? 'on' : ''}" data-action="swatch" data-pid="${p.id}" data-color="${c}" aria-label="${COLORS[c].name}">
+      ${deviceSVG(p, c)}<span>${COLORS[c].name}</span></button>`).join('');
+  };
+
+  function viewProduct(id) {
+    const p = byId[id];
+    if (!p) return viewNotFound();
+    const s = getSel(p), v = p.variants[s.vi];
+    const specs = [
+      ['Marca', BRANDS[p.brand].name],
+      ['Categoría', CATEGORIES[p.category].name],
+      p.network && ['Conectividad', p.network],
+      p.sim && ['SIM', p.sim],
+      p.variants[0].ram && ['Memoria RAM', [...new Set(p.variants.map(x => x.ram + ' GB'))].join(' / ')],
+      p.variants[0].storage && ['Almacenamiento', [...new Set(p.variants.map(x => x.storage + ' GB'))].join(' / ')],
+      p.watts && ['Potencia', p.watts + 'W' + (p.id === 'adaptador-apple-40w' ? ' (máx. 60W)' : '')],
+      ['Versiones', p.variants.length],
+      ['Colores', allColors(p).length],
+      ['Medio de pago', PAYMENT],
+    ].filter(Boolean);
+    const related = PRODUCTS.filter(x => x.id !== p.id && (x.category === p.category || x.brand === p.brand))
+      .sort((a, b) => (b.category === p.category) - (a.category === p.category) || Math.abs(minPrice(a) - minPrice(p)) - Math.abs(minPrice(b) - minPrice(p)))
+      .slice(0, 4);
+    return `
+    <section class="wrap detail" data-detail="${p.id}">
+      <nav class="crumbs" aria-label="Ruta"><a href="#/inicio">Inicio</a><span>/</span><a href="#/catalogo?cat=${p.category}">${CATEGORIES[p.category].name}</a><span>/</span><a href="#/catalogo?marca=${p.brand}">${BRANDS[p.brand].name}</a><span>/</span><b>${esc(p.name)}</b></nav>
+      <div class="detail__grid">
+        <div class="stage">
+          <div class="stage__glow" id="stageGlow" style="--c:${COLORS[s.color].hex}"></div>
+          <div class="stage__svg swap" id="stageSvg">${deviceSVG(p, s.color)}</div>
+          <div class="stage__label"><span class="muted small">Color seleccionado</span><b id="colorName">${COLORS[s.color].name}</b></div>
+          <div class="thumbs" id="detailThumbs">${thumbs(p)}</div>
+        </div>
+        <div class="info">
+          <div class="card__meta"><span class="brandtag">${BRANDS[p.brand].name}</span>${p.network ? `<span class="pill">${p.network}</span>` : ''}${p.sim ? `<span class="pill">${esc(p.sim)}</span>` : ''}</div>
+          <h1>${esc(p.name)}</h1>
+          <p class="lead">${esc(p.blurb)}</p>
+          <div class="price big"><small>Precio</small><strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong>
+            <span class="muted small">${PAYMENT}</span></div>
+          <div class="field"><label>${p.variants.length > 1 ? 'Elige la capacidad' : 'Versión'}</label><div id="detailVariants">${variantBtns(p, true)}</div></div>
+          <div class="field"><label>Elige el color</label><div id="detailSwatches">${swatches(p, 'lg')}</div>
+            ${p.ref ? '<p class="muted small note">Colores referenciales: confirma disponibilidad al cotizar.</p>' : ''}
+            ${p.variants.some(x => x.colorPrice) ? '<p class="muted small note">El precio puede variar según el color elegido.</p>' : ''}</div>
+          <div class="buy">
+            <div class="qty" id="qty"><button data-q="-1" aria-label="Menos">−</button><input id="qtyV" value="1" inputmode="numeric" aria-label="Cantidad"/><button data-q="1" aria-label="Más">+</button></div>
+            <button class="btn btn--primary lg grow" data-action="add-qty" data-pid="${p.id}">${ICONS.bag}<span>Agregar a cotización</span></button>
+            <button class="icon-btn lg ${compare.includes(p.id) ? 'on' : ''}" data-action="compare" data-pid="${p.id}" title="Comparar" aria-label="Comparar">${ICONS.compare}</button>
+          </div>
+          <div class="trust">
+            <span>${ICONS.shield} Original y sellado</span><span>${ICONS.transfer} Transferencia</span><span>${ICONS.cash} Efectivo</span>
+          </div>
+          <dl class="specs">${specs.map(([k, val]) => `<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+          ${p.variants.length > 1 || p.variants.some(x => x.colorPrice) ? priceTable(p) : ''}
+        </div>
+      </div>
+    </section>
+    <section class="wrap section">
+      <header class="sec-head"><span class="kicker">También te puede interesar</span><h2>Productos relacionados</h2></header>
+      <div class="grid">${related.map(card).join('')}</div>
+    </section>`;
+  }
+
+  function priceTable(p) {
+    const rows = p.variants.flatMap(v => v.colors.map(c => ({ v, c, price: priceOf(v, c) })));
+    const mx = Math.max(...rows.map(r => r.price));
+    return `<div class="ptable"><h4>Precios por versión y color</h4>
+      ${rows.map(r => `<div class="ptable__row"><span class="sw sm static" style="--c:${COLORS[r.c].hex}"></span>
+        <span class="ptable__lbl">${esc(r.v.label)} · ${COLORS[r.c].name}</span>
+        <span class="ptable__bar"><i style="width:${(r.price / mx * 100).toFixed(1)}%"></i></span>
+        <b>${fmtCOP(r.price)}</b></div>`).join('')}</div>`;
+  }
+
+  function bindProduct() {
+    const qty = $('#qty'); if (!qty) return;
+    const inp = $('#qtyV');
+    qty.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-q]'); if (!b) return;
+      inp.value = Math.max(1, Math.min(20, (parseInt(inp.value) || 1) + Number(b.dataset.q)));
+    });
+    inp.addEventListener('change', () => { inp.value = Math.max(1, Math.min(20, parseInt(inp.value) || 1)); });
+  }
+
+  /* ---- Marcas ---- */
+  function viewBrands() {
+    const catKeys = Object.keys(CATEGORIES);
+    const catColor = { celulares: '#ff7a00', tablets: '#ffb057', laptops: '#ffd9a8', wearables: '#c2410c', audio: '#7c2d12', accesorios: '#a1a1aa' };
+    return `
+    <section class="page-head"><div class="wrap"><span class="kicker">Marcas</span><h1>Las marcas que <span class="hl">confían</span> en nosotros</h1>
+      <p class="muted">Composición del portafolio por marca y categoría. Haz clic en una marca para ver sus productos.</p></div></section>
+    <section class="wrap section">
+      <div class="legend">${catKeys.map(k => `<span><i style="background:${catColor[k]}"></i>${CATEGORIES[k].name}</span>`).join('')}</div>
+      <div class="brands">
+        ${Object.entries(BRANDS).map(([k, b]) => {
+          const list = PRODUCTS.filter(p => p.brand === k);
+          const hero = list.slice().sort((a, b2) => maxPrice(b2) - maxPrice(a))[0];
+          return `<a class="brandcard reveal" href="#/catalogo?marca=${k}">
+            <div class="brandcard__head"><span class="brandcard__icon">${b.icon}</span><div><h3>${b.name}</h3><span class="muted small">${b.tagline}</span></div><b class="brandcard__n">${list.length}</b></div>
+            <div class="brandcard__media">${deviceSVG(hero, getSel(hero).color)}</div>
+            <div class="stack" title="Productos por categoría">
+              ${catKeys.map(c => { const n = list.filter(p => p.category === c).length; return n ? `<i style="flex:${n};background:${catColor[c]}" title="${CATEGORIES[c].name}: ${n}"></i>` : ''; }).join('')}
+            </div>
+            <div class="brandcard__foot"><span class="muted small">Rango de precios</span><b>${fmtShort(Math.min(...list.map(minPrice)))} – ${fmtShort(Math.max(...list.map(maxPrice)))}</b></div>
+          </a>`;
+        }).join('')}
+      </div>
+    </section>`;
+  }
+
+  /* ---- Comparar ---- */
+  function viewCompare() {
+    const slots = [0, 1, 2].map(i => compare[i] ? byId[compare[i]] : null);
+    const chosen = slots.filter(Boolean);
+    const options = (cur) => `<option value="">Elegir producto…</option>` + Object.entries(CATEGORIES).map(([k, c]) =>
+      `<optgroup label="${c.name}">${PRODUCTS.filter(p => p.category === k).map(p => `<option value="${p.id}" ${cur === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+    const mx = Math.max(1, ...chosen.map(maxPrice));
+    const rows = [
+      ['Marca', p => BRANDS[p.brand].name],
+      ['Categoría', p => CATEGORIES[p.category].name],
+      ['Conectividad', p => p.network || '—'],
+      ['SIM', p => p.sim || '—'],
+      ['Versiones', p => p.variants.map(v => esc(v.label)).join('<br>')],
+      ['Colores', p => `<div class="swatches">${allColors(p).map(c => `<span class="sw sm static" style="--c:${COLORS[c].hex}" title="${COLORS[c].name}"></span>`).join('')}</div>`],
+      ['Precio desde', p => `<b class="accent">${fmtCOP(minPrice(p))}</b>`],
+      ['Precio hasta', p => fmtCOP(maxPrice(p))],
+    ];
+    return `
+    <section class="page-head"><div class="wrap"><span class="kicker">Comparador</span><h1>Compara hasta <span class="hl">3 equipos</span></h1>
+      <p class="muted">Elige los productos en cada columna o usa el botón ${ICONS.compare.replace('<svg', '<svg class="inline-ico"')} desde el catálogo.</p></div></section>
+    <section class="wrap section">
+      <div class="cmp">
+        <div class="cmp__cols">
+          ${slots.map((p, i) => `<div class="cmp__col ${p ? '' : 'empty'}">
+            <select data-slot="${i}" aria-label="Producto ${i + 1}">${options(p && p.id)}</select>
+            ${p ? `<a class="cmp__media" href="#/producto/${p.id}">${deviceSVG(p, getSel(p).color)}</a><h3>${esc(p.name)}</h3>
+              <button class="btn btn--ghost sm" data-action="compare" data-pid="${p.id}">${ICONS.x}<span>Quitar</span></button>`
+              : `<div class="cmp__placeholder">${ICONS.phone}<span class="muted">Espacio libre</span></div>`}
+          </div>`).join('')}
+        </div>
+        ${chosen.length ? `
+        <div class="cmp__chart">
+          <h4>Precio (desde → hasta)</h4>
+          ${chosen.map(p => `<div class="bar"><span class="bar__lbl">${esc(p.name)}</span>
+            <span class="bar__track"><i class="bar__min" style="width:${(minPrice(p) / mx * 100).toFixed(1)}%"></i><i class="bar__max" style="width:${(maxPrice(p) / mx * 100).toFixed(1)}%"></i></span>
+            <b>${fmtShort(minPrice(p))}</b></div>`).join('')}
+        </div>
+        <div class="cmp__table">
+          ${rows.map(([k, f]) => `<div class="cmp__row"><span class="cmp__k">${k}</span>${slots.map(p => `<span>${p ? f(p) : ''}</span>`).join('')}</div>`).join('')}
+        </div>` : `<div class="empty"><b>Aún no has elegido productos.</b><p class="muted">Prueba con una de estas comparaciones:</p>
+          <div class="chips center">
+            <button class="chip" data-preset="iphone-18-pro-max,galaxy-s24-plus,redmi-note-15-pro-plus">Gama alta</button>
+            <button class="chip" data-preset="redmi-note-17,poco-m8-pro,moto-g17-power">Gama media</button>
+            <button class="chip" data-preset="macbook-pro-m4-pro,macbook-air-m5,redmi-pad-2-pro">Portátiles y tablets</button>
+          </div></div>`}
+      </div>
+    </section>`;
+  }
+
+  function bindCompare() {
+    const root = $('.cmp'); if (!root) return;
+    root.addEventListener('change', (e) => {
+      const s = e.target.closest('[data-slot]'); if (!s) return;
+      const i = Number(s.dataset.slot), v = s.value;
+      const next = [0, 1, 2].map(k => compare[k] || null);
+      next[i] = v || null;
+      compare = [...new Set(next.filter(Boolean))];
+      store.set('compare', compare); render();
+    });
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset]'); if (!b) return;
+      compare = b.dataset.preset.split(','); store.set('compare', compare); render();
+    });
+  }
+
+  function renderCompareBar() {
+    let bar = $('#compareBar');
+    const route = parseHash().route;
+    if (!compare.length || route === 'comparar') { bar && bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'compareBar'; bar.className = 'cbar'; document.body.appendChild(bar); }
+    bar.innerHTML = `<span class="muted small">Comparar</span>
+      ${compare.map(id => `<span class="cbar__item">${esc(byId[id].name)}<button data-action="compare" data-pid="${id}" aria-label="Quitar">${ICONS.x}</button></span>`).join('')}
+      <a class="btn btn--primary sm" href="#/comparar">Ver comparación (${compare.length})</a>`;
+  }
+
+  /* ---- Cotización ---- */
+  function viewQuote() {
+    const total = quote.reduce((a, i) => a + priceOf(byId[i.pid].variants[i.vi], i.color) * i.qty, 0);
+    return `
+    <section class="page-head"><div class="wrap"><span class="kicker">Mi cotización</span><h1>Tu lista de <span class="hl">productos</span></h1>
+      <p class="muted">Arma tu pedido, ajusta cantidades y copia el resumen para enviarlo a un asesor de Yintor.</p></div></section>
+    <section class="wrap section quote">
+      ${quote.length ? `
+      <div class="quote__list">
+        ${quote.map((it, k) => {
+          const p = byId[it.pid], v = p.variants[it.vi], pr = priceOf(v, it.color);
+          return `<div class="qrow reveal">
+            <a class="qrow__media" href="#/producto/${p.id}">${deviceSVG(p, it.color)}</a>
+            <div class="qrow__info"><span class="brandtag">${BRANDS[p.brand].name}</span><b>${esc(p.name)}</b>
+              <span class="muted small"><span class="sw sm static" style="--c:${COLORS[it.color].hex}"></span> ${COLORS[it.color].name} · ${esc(v.label)}</span></div>
+            <div class="qty sm"><button data-qi="${k}" data-d="-1" aria-label="Menos">−</button><input value="${it.qty}" readonly aria-label="Cantidad"/><button data-qi="${k}" data-d="1" aria-label="Más">+</button></div>
+            <div class="qrow__price"><span class="muted small">${fmtCOP(pr)} c/u</span><b>${fmtCOP(pr * it.qty)}</b></div>
+            <button class="icon-btn sm" data-qdel="${k}" aria-label="Eliminar">${ICONS.trash}</button>
+          </div>`;
+        }).join('')}
+      </div>
+      <aside class="quote__sum">
+        <h3>Resumen</h3>
+        <div class="sumrow"><span>Productos</span><b>${quote.reduce((a, i) => a + i.qty, 0)}</b></div>
+        <div class="sumrow total"><span>Total</span><b>${fmtCOP(total)}</b></div>
+        <p class="muted small">Pago por ${PAYMENT.toLowerCase()}. Precios sujetos a disponibilidad.</p>
+        <button class="btn btn--primary full lg" id="copyQuote">${ICONS.copy}<span>Copiar resumen</span></button>
+        <button class="btn btn--ghost full" id="clearQuote">Vaciar lista</button>
+      </aside>` : `<div class="empty full"><b>Tu cotización está vacía.</b><p class="muted">Agrega productos desde el catálogo con el botón “Cotizar”.</p>
+        <a class="btn btn--primary" href="#/catalogo">Ir al catálogo</a></div>`}
+    </section>`;
+  }
+
+  function bindQuote() {
+    const root = $('.quote'); if (!root) return;
+    root.addEventListener('click', (e) => {
+      const q = e.target.closest('[data-qi]'), d = e.target.closest('[data-qdel]');
+      if (q) { const it = quote[q.dataset.qi]; it.qty = Math.max(1, Math.min(20, it.qty + Number(q.dataset.d))); }
+      else if (d) quote.splice(Number(d.dataset.qdel), 1);
+      else if (e.target.closest('#clearQuote')) quote = [];
+      else if (e.target.closest('#copyQuote')) {
+        const lines = quote.map(i => { const p = byId[i.pid], v = p.variants[i.vi];
+          return `• ${i.qty} x ${p.name} ${v.label} (${COLORS[i.color].name}) — ${fmtCOP(priceOf(v, i.color) * i.qty)}`; });
+        const total = quote.reduce((a, i) => a + priceOf(byId[i.pid].variants[i.vi], i.color) * i.qty, 0);
+        const txt = `Hola Yintor, quiero cotizar:\n${lines.join('\n')}\nTotal: ${fmtCOP(total)}\nPago: ${PAYMENT}`;
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+          .then(() => toast('Resumen copiado al portapapeles'))
+          .catch(() => { window.prompt('Copia el resumen:', txt); });
+        return;
+      } else return;
+      store.set('quote', quote); updateBadges(); render(true);
+    });
+  }
+
+  /* ---- Nosotros ---- */
+  function viewAbout() {
+    const faq = [
+      ['¿Qué medios de pago aceptan?', 'Recibimos transferencia virtual o pago en efectivo.'],
+      ['¿Los precios incluyen todo?', 'Los precios publicados están en pesos colombianos (COP) y corresponden a la versión y color indicados. Algunas versiones, como el iPhone 18 Pro Max Borgoña, tienen un precio distinto según el color.'],
+      ['¿Los colores mostrados están siempre disponibles?', 'La disponibilidad de colores depende del inventario. Al cotizar, un asesor te confirma el color exacto.'],
+      ['¿Qué significa “eSIM”?', 'Es una SIM digital integrada en el equipo. Los iPhone 18 Pro, 18 Pro Max y 17 de este catálogo son versión eSIM; los iPhone 16 y 15 admiten eSIM y SIM física.'],
+      ['¿Cómo hago mi pedido?', 'Agrega los productos a tu cotización, copia el resumen y envíalo a un asesor de Yintor.'],
+    ];
+    return `
+    <section class="page-head"><div class="wrap"><span class="kicker">Nosotros</span><h1>Somos <span class="hl">Yintor</span></h1>
+      <p class="muted">Una tienda de tecnología enfocada en acercarte los mejores equipos al mejor precio.</p></div></section>
+    <section class="wrap section about">
+      <div class="values">
+        <div class="value reveal">${ICONS.phone}<h3>Variedad</h3><p class="muted">Desde un smartphone de entrada hasta un MacBook Pro: ${PRODUCTS.length} productos de ${Object.keys(BRANDS).length} marcas.</p></div>
+        <div class="value reveal">${ICONS.shield}<h3>Confianza</h3><p class="muted">Equipos originales, nuevos y con información clara de cada versión y precio.</p></div>
+        <div class="value reveal">${ICONS.cash}<h3>Pago fácil</h3><p class="muted">Paga por transferencia virtual o en efectivo, como te quede mejor.</p></div>
+      </div>
+      <div class="faq reveal">
+        <h2>Preguntas frecuentes</h2>
+        ${faq.map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${q}<span>+</span></summary><p class="muted">${a}</p></details>`).join('')}
+      </div>
+    </section>
+    ${payStrip()}`;
+  }
+
+  function viewNotFound() {
+    return `<section class="wrap section"><div class="empty full"><b>Página no encontrada</b><p class="muted">El enlace no existe o el producto ya no está disponible.</p>
+      <a class="btn btn--primary" href="#/inicio">Volver al inicio</a></div></section>`;
+  }
+
+  /* ---------------- Enrutador ---------------- */
+  function parseHash() {
+    const h = location.hash.replace(/^#\/?/, '') || 'inicio';
+    const [path, qs] = h.split('?');
+    const parts = path.split('/').filter(Boolean);
+    const params = Object.fromEntries(new URLSearchParams(qs || ''));
+    return { route: parts[0] || 'inicio', arg: parts[1], params };
+  }
+
+  const TITLES = { inicio: 'Inicio', catalogo: 'Catálogo', marcas: 'Marcas', comparar: 'Comparar', cotizacion: 'Mi cotización', nosotros: 'Nosotros' };
+
+  function render(keepScroll) {
+    const { route, arg, params } = parseHash();
+    let html;
+    switch (route) {
+      case 'inicio': html = viewHome(); break;
+      case 'catalogo': html = viewCatalog(params); break;
+      case 'producto': html = viewProduct(arg); break;
+      case 'marcas': html = viewBrands(); break;
+      case 'comparar': html = viewCompare(); break;
+      case 'cotizacion': html = viewQuote(); break;
+      case 'nosotros': html = viewAbout(); break;
+      default: html = viewNotFound();
+    }
+    const y = scrollY;
+    app.innerHTML = `<div class="view">${html}</div>`;
+    document.title = (route === 'producto' && byId[arg] ? byId[arg].name : TITLES[route] || 'Yintor') + ' · Yintor';
+    $$('#navLinks a').forEach(a => a.classList.toggle('active', a.dataset.route === route || (route === 'producto' && a.dataset.route === 'catalogo')));
+    closeMenu();
+    if (keepScroll) scrollTo(0, y); else scrollTo({ top: 0 });
+    bindShowcase(); bindPriceMap(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
+    renderCompareBar();
+    reveal(); counters();
+  }
+
+  /* ---------------- Animaciones ---------------- */
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0.08 }) : null;
+  function reveal() { $$('.reveal:not(.in)').forEach(el => io ? io.observe(el) : el.classList.add('in')); }
+  function counters() {
+    $$('[data-count]').forEach(el => {
+      const to = Number(el.dataset.count), t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---------------- Acciones globales (delegación) ---------------- */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-action]'); if (!b) return;
+    const pid = b.dataset.pid, p = byId[pid];
+    switch (b.dataset.action) {
+      case 'swatch': e.preventDefault(); getSel(p).color = b.dataset.color; refreshProduct(pid); break;
+      case 'variant': {
+        const s = getSel(p); s.vi = Number(b.dataset.vi);
+        if (!p.variants[s.vi].colors.includes(s.color)) s.color = p.variants[s.vi].colors[0];
+        refreshProduct(pid); break;
+      }
+      case 'add': addToQuote(pid); break;
+      case 'add-qty': addToQuote(pid, Math.max(1, parseInt($('#qtyV').value) || 1)); break;
+      case 'compare': toggleCompare(pid); if (parseHash().route === 'comparar') render(true); break;
+    }
+  });
+
+  /* ---------------- Navegación / tema / menú ---------------- */
+  $('#searchBtn').innerHTML = ICONS.search;
+  $('#quoteIcon').innerHTML = ICONS.bag;
+  $('#menuBtn').innerHTML = ICONS.menu;
+  $('#paletteIcon').innerHTML = ICONS.search;
+  $('#year').textContent = new Date().getFullYear();
+
+  const setTheme = (t) => {
+    document.documentElement.dataset.theme = t; store.set('theme', t);
+    $('#themeBtn').innerHTML = t === 'dark' ? ICONS.sun : ICONS.moon;
+  };
+  setTheme(store.get('theme', 'dark'));
+  $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  const nav = $('#nav');
+  function closeMenu() { nav.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+  $('#menuBtn').addEventListener('click', () => {
+    const o = nav.classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', String(o));
+  });
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 10), { passive: true });
+
+  /* ---------------- Paleta de búsqueda ---------------- */
+  const pal = $('#palette'), pin = $('#paletteInput'), plist = $('#paletteList');
+  let pIdx = 0, pItems = [];
+  const PAGES = [
+    { label: 'Ir al catálogo', href: '#/catalogo', hint: 'Página' },
+    { label: 'Comparar equipos', href: '#/comparar', hint: 'Página' },
+    { label: 'Marcas', href: '#/marcas', hint: 'Página' },
+    { label: 'Mi cotización', href: '#/cotizacion', hint: 'Página' },
+  ];
+  function palRender() {
+    const q = norm(pin.value.trim());
+    if (!q) pItems = [...PAGES, ...PRODUCTS.filter(p => p.featured).map(p => ({ p }))];
+    else {
+      const words = q.split(/\s+/);
+      pItems = PRODUCTS.filter(p => {
+        const hay = norm(`${p.name} ${BRANDS[p.brand].name} ${CATEGORIES[p.category].name} ${p.network || ''} ${p.variants.map(v => v.label).join(' ')}`);
+        return words.every(w => hay.includes(w));
+      }).map(p => ({ p }));
+    }
+    pIdx = Math.min(pIdx, Math.max(0, pItems.length - 1));
+    plist.innerHTML = pItems.length ? pItems.map((it, i) => it.p
+      ? `<li role="option" class="${i === pIdx ? 'on' : ''}" data-i="${i}"><span class="pal__svg">${deviceSVG(it.p, getSel(it.p).color)}</span>
+          <span class="pal__txt"><b>${esc(it.p.name)}</b><span class="muted small">${BRANDS[it.p.brand].name} · ${CATEGORIES[it.p.category].name}</span></span><span class="pal__price">${fmtCOP(minPrice(it.p))}</span></li>`
+      : `<li role="option" class="${i === pIdx ? 'on' : ''}" data-i="${i}"><span class="pal__svg ico">${ICONS.arrowR}</span><span class="pal__txt"><b>${it.label}</b></span><span class="muted small">${it.hint}</span></li>`).join('')
+      : `<li class="pal__empty muted">Sin resultados para “${esc(pin.value)}”</li>`;
+    const on = plist.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+  }
+  function palOpen() { pal.hidden = false; pin.value = ''; pIdx = 0; palRender(); setTimeout(() => pin.focus(), 10); }
+  function palClose() { pal.hidden = true; }
+  function palGo(i) { const it = pItems[i]; if (!it) return; palClose(); location.hash = it.p ? '#/producto/' + it.p.id : it.href; }
+  $('#searchBtn').addEventListener('click', palOpen);
+  pin.addEventListener('input', () => { pIdx = 0; palRender(); });
+  pal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) return palClose();
+    const li = e.target.closest('[data-i]'); if (li) palGo(Number(li.dataset.i));
+  });
+  plist.addEventListener('mousemove', (e) => {
+    const li = e.target.closest('[data-i]'); if (li && Number(li.dataset.i) !== pIdx) { pIdx = Number(li.dataset.i); $$('li', plist).forEach((x, k) => x.classList.toggle('on', k === pIdx)); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.hidden ? palOpen() : palClose(); return; }
+    if (e.key === '/' && pal.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); palOpen(); return; }
+    if (pal.hidden) { if (e.key === 'Escape') closeMenu(); return; }
+    if (e.key === 'Escape') palClose();
+    else if (e.key === 'ArrowDown') { e.preventDefault(); pIdx = Math.min(pItems.length - 1, pIdx + 1); palRender(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); pIdx = Math.max(0, pIdx - 1); palRender(); }
+    else if (e.key === 'Enter') { e.preventDefault(); palGo(pIdx); }
+  });
+
+  /* ---------------- Arranque ---------------- */
+  addEventListener('hashchange', () => render());
+  if (!location.hash) history.replaceState(null, '', '#/inicio');
+  updateBadges();
+  render();
+})();
