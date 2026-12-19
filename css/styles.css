@@ -543,3 +543,11 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
   .cbar { flex-wrap: nowrap; gap: 8px; }
   .cbar__item { display: none; }
 }
+
+/* ---------------- Logo Yintor (cambia con el tema) ---------------- */
+[data-theme="dark"]  { --logo-ink: #ffffff; --logo-accent: #ff6b00; --logo-sub: #bdbdc2; }
+[data-theme="light"] { --logo-ink: #0d0d0d; --logo-accent: #ef6100; --logo-sub: #55555c; }
+.logo { height: 46px; width: auto; display: block; }
+.logo text, .logo path, .logo circle { transition: fill .3s, stroke .3s; }
+.footer .logo { height: 54px; }
+@media (max-width: 560px) { .nav .logo { height: 38px; } }
