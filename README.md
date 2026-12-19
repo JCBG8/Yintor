@@ -34,3 +34,5 @@ Para publicarlo, activa GitHub Pages en la rama `main` (carpeta raíz).
 ## Créditos de imágenes
 
 Las fotos de `assets/products/` son imágenes oficiales de producto publicadas por Xiaomi, Motorola, Samsung y Apple, usadas solo para mostrar los equipos a la venta. Todos los derechos pertenecen a sus respectivos fabricantes.
+
+Los logos de `assets/brands/` (Xiaomi, POCO, Motorola, Samsung y Apple) se tomaron de Wikimedia Commons y son marcas registradas de sus respectivos dueños.

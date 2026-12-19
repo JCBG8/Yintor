@@ -597,3 +597,16 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
   .srail { width: 62px; height: 62px; }
   .stage__photo.zoom img { transform: scale(2.4); }
 }
+
+/* ---------- Logos de marca ---------- */
+.brandcard__logo {
+  height: 96px; border-radius: 18px; display: grid; place-items: center; padding: 16px 24px;
+  background: #fff; border: 1px solid var(--line); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .04);
+}
+.brandcard__logo img { display: block; max-width: 100%; height: 52px; width: auto; object-fit: contain; transition: transform .4s var(--ease); }
+.brandcard:hover .brandcard__logo img { transform: scale(1.06); }
+.brandlogo--xiaomi img { height: 56px; }
+.brandlogo--poco img { height: 52px; border-radius: 6px; }
+.brandlogo--motorola img { height: 44px; }
+.brandlogo--samsung img { height: auto; width: 190px; }
+.brandlogo--apple img { height: 56px; }

@@ -621,7 +621,8 @@
           const list = PRODUCTS.filter(p => p.brand === k);
           const hero = list.slice().sort((a, b2) => maxPrice(b2) - maxPrice(a))[0];
           return `<a class="brandcard reveal" href="#/catalogo?marca=${k}">
-            <div class="brandcard__head"><span class="brandcard__icon">${b.icon}</span><div><h3>${b.name}</h3><span class="muted small">${b.tagline}</span></div><b class="brandcard__n">${list.length}</b></div>
+            <div class="brandcard__logo brandlogo--${k}"><img src="assets/brands/${k}.svg" alt="Logo de ${b.name}" loading="lazy" decoding="async"/></div>
+            <div class="brandcard__head"><div><h3>${b.name}</h3><span class="muted small">${b.tagline}</span></div><b class="brandcard__n">${list.length}</b></div>
             <div class="brandcard__media">${deviceSVG(hero, getSel(hero).color)}</div>
             <div class="stack" title="Productos por categoría">
               ${catKeys.map(c => { const n = list.filter(p => p.category === c).length; return n ? `<i style="flex:${n};background:${catColor[c]}" title="${CATEGORIES[c].name}: ${n}"></i>` : ''; }).join('')}
