@@ -534,6 +534,12 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 [data-theme="dark"]  { --logo-ink: #ffffff; --logo-accent: #ff6b00; --logo-sub: #bdbdc2; }
 [data-theme="light"] { --logo-ink: #0d0d0d; --logo-accent: #ef6100; --logo-sub: #55555c; }
 .logo { height: 46px; width: auto; display: block; }
-.logo text, .logo path, .logo circle { transition: fill .3s, stroke .3s; }
+.logo text, .logo tspan, .logo path, .logo circle { transition: fill .3s, stroke .3s; }
+/* Colores por tema; los atributos fill/stroke del SVG quedan como respaldo (tema oscuro) */
+.logo .lg-ink   { fill: var(--logo-ink, #ffffff); }
+.logo .lg-ink-s { stroke: var(--logo-ink, #ffffff); }
+.logo .lg-acc   { fill: var(--logo-accent, #ff6b00); }
+.logo .lg-acc-s { stroke: var(--logo-accent, #ff6b00); }
+.logo .lg-sub   { fill: var(--logo-sub, #bdbdc2); }
 .footer .logo { height: 54px; }
 @media (max-width: 560px) { .nav .logo { height: 38px; } }

@@ -15,29 +15,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
-  <!-- Logo Yintor: la Y es una torre de señal que emite ondas. Los colores cambian con el tema (ver --logo-* en styles.css) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="yintor-logo" viewBox="0 0 340 112">
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M6 30 L38 64 L70 30 M38 64 V104" stroke-width="9" style="stroke:var(--logo-ink)"/>
-        <path d="M29.6 34.2 A13 13 0 0 1 46.4 34.2" stroke-width="5" style="stroke:var(--logo-accent)"/>
-        <path d="M23.2 26.5 A23 23 0 0 1 52.8 26.5" stroke-width="5" style="stroke:var(--logo-accent)"/>
-      </g>
-      <circle cx="38" cy="44" r="6.5" style="fill:var(--logo-accent)"/>
-      <text x="108" y="82" font-family="'Space Grotesk', Inter, sans-serif" font-weight="700" font-size="72" textLength="228" lengthAdjust="spacingAndGlyphs"><tspan style="fill:var(--logo-ink)">YIN</tspan><tspan style="fill:var(--logo-accent)">TOR</tspan></text>
-      <text x="132" y="108" font-family="'Space Grotesk', Inter, sans-serif" font-weight="500" font-size="13" textLength="180" lengthAdjust="spacing" style="fill:var(--logo-sub)">TECNOLOGÍA</text>
-    </symbol>
-  </svg>
-
   <a class="skip" href="#app">Saltar al contenido</a>
 
   <header class="nav" id="nav">
     <div class="nav__inner">
       <a class="brand" href="#/inicio" aria-label="Yintor, inicio">
-        <svg class="logo" viewBox="0 0 340 112" role="img" aria-label="Yintor tecnología"><use href="#yintor-logo"/></svg>
+        <!-- Logo Yintor: la Y es una torre de señal que emite ondas. Colores según el tema (.lg-* en styles.css) -->
+        <svg class="logo" width="142" height="46" viewBox="0 0 340 112" role="img" aria-label="Yintor tecnología" xmlns="http://www.w3.org/2000/svg">
+          <path class="lg-ink-s" d="M6 30 L38 64 L70 30 M38 64 V104" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="lg-acc-s" d="M29.6 34.2 A13 13 0 0 1 46.4 34.2 M23.2 26.5 A23 23 0 0 1 52.8 26.5" fill="none" stroke="#ff6b00" stroke-width="5" stroke-linecap="round"/>
+          <circle class="lg-acc" cx="38" cy="44" r="6.5" fill="#ff6b00"/>
+          <text x="108" y="82" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-weight="700" font-size="72" textLength="228" lengthAdjust="spacingAndGlyphs"><tspan class="lg-ink" fill="#ffffff">YIN</tspan><tspan class="lg-acc" fill="#ff6b00">TOR</tspan></text>
+          <text class="lg-sub" x="132" y="108" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-weight="500" font-size="13" textLength="180" lengthAdjust="spacing" fill="#bdbdc2">TECNOLOGÍA</text>
+        </svg>
       </a>
       <nav class="nav__links" id="navLinks" aria-label="Principal">
         <a href="#/inicio" data-route="inicio">Inicio</a>
@@ -60,7 +53,15 @@
   <footer class="footer">
     <div class="footer__inner">
       <div>
-        <a class="brand" href="#/inicio" aria-label="Yintor, inicio"><svg class="logo" viewBox="0 0 340 112" role="img" aria-label="Yintor tecnología"><use href="#yintor-logo"/></svg></a>
+        <a class="brand" href="#/inicio" aria-label="Yintor, inicio">
+          <svg class="logo" width="167" height="54" viewBox="0 0 340 112" role="img" aria-label="Yintor tecnología" xmlns="http://www.w3.org/2000/svg">
+            <path class="lg-ink-s" d="M6 30 L38 64 L70 30 M38 64 V104" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="lg-acc-s" d="M29.6 34.2 A13 13 0 0 1 46.4 34.2 M23.2 26.5 A23 23 0 0 1 52.8 26.5" fill="none" stroke="#ff6b00" stroke-width="5" stroke-linecap="round"/>
+            <circle class="lg-acc" cx="38" cy="44" r="6.5" fill="#ff6b00"/>
+            <text x="108" y="82" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-weight="700" font-size="72" textLength="228" lengthAdjust="spacingAndGlyphs"><tspan class="lg-ink" fill="#ffffff">YIN</tspan><tspan class="lg-acc" fill="#ff6b00">TOR</tspan></text>
+            <text class="lg-sub" x="132" y="108" font-family="'Space Grotesk', Inter, Arial, sans-serif" font-weight="500" font-size="13" textLength="180" lengthAdjust="spacing" fill="#bdbdc2">TECNOLOGÍA</text>
+          </svg>
+        </a>
         <p class="muted">Celulares, tablets, portátiles, wearables, audio y accesorios de las mejores marcas.</p>
       </div>
       <div>
@@ -92,8 +93,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=4"></script>
-  <script src="js/devices.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/devices.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
