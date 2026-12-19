@@ -436,11 +436,69 @@
           ${p.variants.length > 1 || p.variants.some(x => x.colorPrice) ? priceTable(p) : ''}
         </div>
       </div>
+      ${photoGallery(p)}
     </section>
     <section class="wrap section">
       <header class="sec-head"><span class="kicker">También te puede interesar</span><h2>Productos relacionados</h2></header>
       <div class="grid">${related.map(card).join('')}</div>
     </section>`;
+  }
+
+  /* ---- Galería de fotos reales ---- */
+  function photoGallery(p) {
+    const imgs = (window.GALLERY || {})[p.id];
+    if (!imgs || !imgs.length) return '';
+    return `
+      <div class="gallery" id="gallery" data-i="0" tabindex="0" aria-roledescription="carrusel" aria-label="Fotos reales de ${esc(p.name)}">
+        <header class="gallery__head">
+          <div><span class="kicker">Fotos reales</span><h2>Así se ve el ${esc(p.name)}</h2></div>
+          <p class="muted small">Frente, reverso, laterales y más ángulos. Imágenes oficiales del fabricante.</p>
+        </header>
+        <div class="gallery__main">
+          <div class="gallery__glow" aria-hidden="true"></div>
+          <button class="gallery__nav prev" data-g="-1" aria-label="Foto anterior">‹</button>
+          <figure class="gallery__fig">
+            <img id="galleryImg" src="${imgs[0].src}" alt="${esc(p.name)}: ${esc(imgs[0].label)}" decoding="async"/>
+          </figure>
+          <button class="gallery__nav next" data-g="1" aria-label="Foto siguiente">›</button>
+          <div class="gallery__cap"><b id="galleryLbl">${esc(imgs[0].label)}</b><span class="muted small" id="galleryCnt">1 / ${imgs.length}</span></div>
+        </div>
+        <div class="gallery__thumbs" role="tablist">
+          ${imgs.map((g, i) => `<button class="gthumb ${i === 0 ? 'on' : ''}" data-gi="${i}" role="tab" aria-selected="${i === 0}" title="${esc(g.label)}">
+            <img src="${g.src}" alt="" loading="lazy" decoding="async"/><span>${esc(g.label)}</span></button>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  function bindGallery() {
+    const g = $('#gallery'); if (!g) return;
+    const pid = $('[data-detail]').dataset.detail, imgs = window.GALLERY[pid], name = byId[pid].name;
+    const img = $('#galleryImg'), lbl = $('#galleryLbl'), cnt = $('#galleryCnt');
+    imgs.slice(1).forEach(x => { const i = new Image(); i.src = x.src; }); // precarga
+    const show = (i) => {
+      i = (i + imgs.length) % imgs.length;
+      g.dataset.i = i;
+      img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+      img.src = imgs[i].src; img.alt = `${name}: ${imgs[i].label}`;
+      lbl.textContent = imgs[i].label; cnt.textContent = `${i + 1} / ${imgs.length}`;
+      $$('.gthumb', g).forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
+      const t = $(`.gthumb[data-gi="${i}"]`, g); t && t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    };
+    g.addEventListener('click', (e) => {
+      const n = e.target.closest('[data-g]'); if (n) return show(+g.dataset.i + Number(n.dataset.g));
+      const t = e.target.closest('[data-gi]'); if (t) show(+t.dataset.gi);
+    });
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(+g.dataset.i + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(+g.dataset.i - 1); }
+    });
+    let x0 = null; // deslizar en móvil
+    const fig = $('.gallery__main', g);
+    fig.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    fig.addEventListener('touchend', (e) => {
+      if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(+g.dataset.i + (dx < 0 ? 1 : -1));
+    });
   }
 
   function priceTable(p) {
@@ -461,6 +519,7 @@
       inp.value = Math.max(1, Math.min(20, (parseInt(inp.value) || 1) + Number(b.dataset.q)));
     });
     inp.addEventListener('change', () => { inp.value = Math.max(1, Math.min(20, parseInt(inp.value) || 1)); });
+    bindGallery();
   }
 
   /* ---- Marcas ---- */
