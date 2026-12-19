@@ -134,9 +134,8 @@
     // detalle
     const d = $(`[data-detail="${pid}"]`);
     if (d) {
-      const stage = $('#stageSvg');
-      stage.classList.remove('swap'); void stage.offsetWidth; stage.classList.add('swap');
-      stage.innerHTML = deviceSVG(p, s.color);
+      $('#stageBody').innerHTML = stageBody(p, s.color);
+      bindStage(pid);
       $('#stageGlow').style.setProperty('--c', COLORS[s.color].hex);
       $('#colorName').textContent = COLORS[s.color].name;
       $('#detailSwatches').innerHTML = swatches(p, 'lg');
@@ -410,7 +409,7 @@
       <div class="detail__grid">
         <div class="stage">
           <div class="stage__glow" id="stageGlow" style="--c:${COLORS[s.color].hex}"></div>
-          <div class="stage__svg swap" id="stageSvg">${deviceSVG(p, s.color)}</div>
+          <div class="stage__body" id="stageBody">${stageBody(p, s.color)}</div>
           <div class="stage__label"><span class="muted small">Color seleccionado</span><b id="colorName">${COLORS[s.color].name}</b></div>
           <div class="thumbs" id="detailThumbs">${thumbs(p)}</div>
         </div>
@@ -470,6 +469,85 @@
       </div>`;
   }
 
+  /* ---- Zoom reutilizable: sigue al mouse (o al dedo) y carga la versión en alta resolución ---- */
+  const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function makeZoom(main, fig, img, getHi) {
+    const hiRes = () => {
+      const hi = getHi(); if (!hi || img.dataset.hi === hi) return;
+      img.dataset.hi = hi;
+      const pre = new Image();
+      pre.onload = () => { if (getHi() === hi) img.src = hi; };
+      pre.src = hi;
+    };
+    const aim = (x, y) => {
+      const r = fig.getBoundingClientRect();
+      const px = Math.min(1, Math.max(0, (x - r.left - img.offsetLeft) / img.offsetWidth));
+      const py = Math.min(1, Math.max(0, (y - r.top - img.offsetTop) / img.offsetHeight));
+      img.style.transformOrigin = `${(px * 100).toFixed(2)}% ${(py * 100).toFixed(2)}%`;
+    };
+    const on = (x, y) => { aim(x, y); hiRes(); main.classList.add('zoom'); };
+    const off = () => main.classList.remove('zoom');
+    if (CAN_HOVER) {
+      fig.addEventListener('mouseenter', (e) => on(e.clientX, e.clientY));
+      fig.addEventListener('mousemove', (e) => aim(e.clientX, e.clientY));
+      fig.addEventListener('mouseleave', off);
+    } else {
+      fig.addEventListener('click', (e) => main.classList.contains('zoom') ? off() : on(e.clientX, e.clientY));
+      fig.addEventListener('touchmove', (e) => {
+        if (!main.classList.contains('zoom')) return;
+        e.preventDefault(); aim(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+    }
+    return { reset() { off(); delete img.dataset.hi; } };
+  }
+
+  /* ---- Visor principal: fotos reales del color elegido ---- */
+  const colorPhotos = (p, c) => ((window.COLOR_PHOTOS || {})[p.id] || {})[c] || null;
+  function stageBody(p, c) {
+    const ph = colorPhotos(p, c);
+    if (!ph) return `<div class="stage__svg swap" id="stageSvg">${deviceSVG(p, c)}</div>`;
+    const name = `${esc(p.name)} ${COLORS[c].name}`;
+    return `
+      <div class="stage__media" data-i="0">
+        <div class="stage__rail" role="tablist" aria-label="Fotos de ${name}">
+          ${ph.map((x, i) => `<button class="srail ${i ? '' : 'on'}" data-si="${i}" role="tab" aria-selected="${!i}" aria-label="Foto ${i + 1} de ${ph.length}">
+            <img src="${x.thumb}" alt="" loading="lazy" decoding="async"/></button>`).join('')}
+        </div>
+        <div class="stage__photo swap" id="stagePhoto">
+          <img id="stageImg" src="${ph[0].src}" alt="${name}, foto 1" decoding="async"/>
+          <span class="stage__hint">${CAN_HOVER ? 'Pasa el mouse para ampliar' : 'Toca para ampliar'}</span>
+        </div>
+      </div>`;
+  }
+  function bindStage(pid) {
+    const box = $('.stage__media'); if (!box) return;
+    const p = byId[pid], ph = colorPhotos(p, getSel(p).color);
+    const photo = $('#stagePhoto'), img = $('#stageImg');
+    const zoom = makeZoom(photo, photo, img, () => ph[+box.dataset.i].zoom);
+    const show = (i) => {
+      i = (i + ph.length) % ph.length;
+      if (i === +box.dataset.i) return;
+      zoom.reset(); box.dataset.i = i;
+      img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+      img.src = ph[i].src; img.alt = img.alt.replace(/foto \d+$/, `foto ${i + 1}`);
+      $$('.srail', box).forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
+      $(`.srail[data-si="${i}"]`, box).scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    };
+    $('.stage__rail', box).addEventListener('click', (e) => { const b = e.target.closest('[data-si]'); if (b) show(+b.dataset.si); });
+    $('.stage__rail', box).addEventListener('keydown', (e) => {
+      if (/Arrow(Down|Right)/.test(e.key)) { e.preventDefault(); show(+box.dataset.i + 1); $('.srail.on', box).focus(); }
+      if (/Arrow(Up|Left)/.test(e.key)) { e.preventDefault(); show(+box.dataset.i - 1); $('.srail.on', box).focus(); }
+    });
+    let x0 = null; // deslizar en móvil
+    photo.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    photo.addEventListener('touchend', (e) => {
+      if (x0 === null || photo.classList.contains('zoom')) return x0 = null;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(+box.dataset.i + (dx < 0 ? 1 : -1));
+    });
+    ph.slice(1, 4).forEach(x => { const i = new Image(); i.src = x.src; }); // precarga
+  }
+
   function bindGallery() {
     const g = $('#gallery'); if (!g) return;
     const pid = $('[data-detail]').dataset.detail, imgs = window.GALLERY[pid], name = byId[pid].name;
@@ -492,39 +570,11 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); show(+g.dataset.i + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); show(+g.dataset.i - 1); }
     });
-    /* Zoom: sigue al mouse (o al dedo) y carga la versión en alta resolución */
     const main = $('.gallery__main', g), fig = $('.gallery__fig', g);
-    const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (!hover) $('.gallery__tip', g).textContent = 'Toca la foto para ampliarla.';
-    const hiRes = () => {
-      const cur = imgs[+g.dataset.i];
-      if (!cur.zoom || img.dataset.hi === cur.zoom) return;
-      img.dataset.hi = cur.zoom;
-      const pre = new Image();
-      pre.onload = () => { if (imgs[+g.dataset.i] === cur) img.src = cur.zoom; };
-      pre.src = cur.zoom;
-    };
-    const aim = (x, y) => {
-      const r = fig.getBoundingClientRect();
-      const px = Math.min(1, Math.max(0, (x - r.left - img.offsetLeft) / img.offsetWidth));
-      const py = Math.min(1, Math.max(0, (y - r.top - img.offsetTop) / img.offsetHeight));
-      img.style.transformOrigin = `${(px * 100).toFixed(2)}% ${(py * 100).toFixed(2)}%`;
-    };
-    const zoomOn = (x, y) => { aim(x, y); hiRes(); main.classList.add('zoom'); };
-    const zoomOff = () => main.classList.remove('zoom');
-    if (hover) {
-      fig.addEventListener('mouseenter', (e) => zoomOn(e.clientX, e.clientY));
-      fig.addEventListener('mousemove', (e) => aim(e.clientX, e.clientY));
-      fig.addEventListener('mouseleave', zoomOff);
-    } else {
-      fig.addEventListener('click', (e) => main.classList.contains('zoom') ? zoomOff() : zoomOn(e.clientX, e.clientY));
-      fig.addEventListener('touchmove', (e) => {
-        if (!main.classList.contains('zoom')) return;
-        e.preventDefault(); aim(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: false });
-    }
+    if (!CAN_HOVER) $('.gallery__tip', g).textContent = 'Toca la foto para ampliarla.';
+    const zoom = makeZoom(main, fig, img, () => imgs[+g.dataset.i].zoom);
     const baseShow = show;
-    show = (i) => { zoomOff(); delete img.dataset.hi; baseShow(i); };
+    show = (i) => { zoom.reset(); baseShow(i); };
 
     let x0 = null; // deslizar en móvil
     main.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -553,6 +603,7 @@
       inp.value = Math.max(1, Math.min(20, (parseInt(inp.value) || 1) + Number(b.dataset.q)));
     });
     inp.addEventListener('change', () => { inp.value = Math.max(1, Math.min(20, parseInt(inp.value) || 1)); });
+    bindStage($('[data-detail]').dataset.detail);
     bindGallery();
   }
 

@@ -34,11 +34,11 @@ const COLORS = {
   verdeMenta:  { name: 'Verde menta',        hex: '#a6d8c2' },
   amarillo:    { name: 'Amarillo',           hex: '#f4cf2e' },
   /* Motorola (Pantone) */
-  orientBlue:  { name: 'Pantone Orient Blue',     hex: '#2c3f6e' },
-  sportGreen:  { name: 'Pantone Sporting Green',  hex: '#3e5a47' },
-  blueSurf:    { name: 'Pantone Blue Surf',       hex: '#6d8fa3' },
+  orientBlue:  { name: 'Pantone Orient Blue',     hex: '#433f90' },
+  sportGreen:  { name: 'Pantone Sporting Green',  hex: '#138374' },
+  blueSurf:    { name: 'Pantone Blue Surf',       hex: '#8ca8a4' },
   countryAir:  { name: 'Pantone Country Air',     hex: '#b9c8d3' },
-  silhouette:  { name: 'Pantone Silhouette',      hex: '#3a3a3f' },
+  silhouette:  { name: 'Pantone Silhouette',      hex: '#3a3f4d' },
   alaskanBlue: { name: 'Pantone Alaskan Blue',    hex: '#a2bccd' },
   eveningBlue: { name: 'Pantone Evening Blue',    hex: '#2b3552' },
   /* Samsung */
