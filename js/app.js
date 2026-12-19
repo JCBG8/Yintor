@@ -159,7 +159,7 @@
         <div class="hero__copy">
           <span class="eyebrow"><i></i> Nueva temporada · Diciembre 2026</span>
           <h1>Tecnología que <span class="hl">te mueve</span>, al precio que buscas</h1>
-          <p class="lead">En <b>Yintor</b> encuentras celulares, tablets, portátiles, wearables, audio y accesorios de
+          <p class="lead">En <b>Yintor</b> encuentras celulares, tablets, portátiles, wearables, audífonos y accesorios de
             <b>Xiaomi, POCO, Motorola, Samsung y Apple</b>. Explora cada equipo, elige tu color y conoce su precio al instante.</p>
           <div class="chips">
             ${Object.entries(CATEGORIES).map(([k, c]) => `<a class="chip" href="#/catalogo?cat=${k}">${c.name}</a>`).join('')}
@@ -450,8 +450,8 @@
     return `
       <div class="gallery" id="gallery" data-i="0" tabindex="0" aria-roledescription="carrusel" aria-label="Fotos reales de ${esc(p.name)}">
         <header class="gallery__head">
-          <div><span class="kicker">Fotos reales</span><h2>Así se ve el ${esc(p.name)}</h2></div>
-          <p class="muted small">Frente, reverso, laterales y más ángulos. <b class="gallery__tip">Pasa el mouse sobre la foto para ampliarla.</b></p>
+          <div><span class="kicker">Fotos reales</span><h2>Así se ve: ${esc(p.name)}</h2></div>
+          <p class="muted small">Distintos ángulos y detalles. <b class="gallery__tip">Pasa el mouse sobre la foto para ampliarla.</b></p>
         </header>
         <div class="gallery__main">
           <div class="gallery__glow" aria-hidden="true"></div>

@@ -86,7 +86,7 @@ const CATEGORIES = {
   tablets:    { name: 'Tablets',     icon: 'tablet',     desc: 'Pantallas grandes para estudiar y crear.' },
   laptops:    { name: 'Portátiles',  icon: 'laptop',     desc: 'Rendimiento profesional y portabilidad.' },
   wearables:  { name: 'Wearables',   icon: 'watch',      desc: 'Relojes y bandas para tu día a día.' },
-  audio:      { name: 'Audio',       icon: 'buds',       desc: 'Audífonos inalámbricos y con cable.' },
+  audio:      { name: 'Audífonos',   icon: 'buds',       desc: 'Audífonos inalámbricos y con cable.' },
   accesorios: { name: 'Accesorios',  icon: 'charger',    desc: 'Cargadores, adaptadores y cables.' },
 };
 
