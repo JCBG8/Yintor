@@ -173,6 +173,8 @@ p { margin: 0; }
 .slide__media { position: relative; height: 300px; display: grid; place-items: center; }
 /* Giro 360° sobre su propio eje (una vuelta cada 8 s) */
 .spin3d { position: relative; height: 100%; aspect-ratio: 1; perspective: 1100px; animation: float 6s ease-in-out infinite; }
+.spin3d__tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
+.spin3d--lap .spin3d__tilt { transform: rotateX(-17deg); }
 .spin3d__rot { position: absolute; inset: 0; transform-style: preserve-3d; animation: spin360 8s linear infinite; }
 .spin3d__face { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .spin3d__face--back { transform: rotateY(180deg); }
@@ -625,3 +627,29 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .p3__back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .p3__layer { transform: translateZ(var(--z)); filter: brightness(.42) saturate(.8); }
 .slide:not(.on) .spin3d__rot { animation-play-state: paused; }
+
+/* ---------- Portátil real en 3D: pantalla, tapa y borde frontal con fotos oficiales ---------- */
+.lap3 { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d;
+  --W: 250px; --H: calc(var(--W) / var(--a)); --D: calc(var(--W) * .68); --T: calc(var(--W) * var(--eh)); --hy: calc(var(--H) * .36);
+  --deck: color-mix(in srgb, var(--c) 78%, #000); }
+.lap3 > * { position: absolute; display: block; transform-style: preserve-3d; }
+.lap3__lid { width: var(--W); height: var(--H); left: calc(var(--W) / -2); top: calc(var(--hy) - var(--H)); transform-origin: 50% 100%;
+  transform: translateZ(calc(var(--D) / -2)) rotateX(13deg); }
+.lap3__lid > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lap3__screen { transform: translateZ(1.5px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lap3__lidback { transform: rotateY(180deg) translateZ(1.5px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lap3__lidmid { background: var(--deck); border-radius: 3% / 4.5%; }
+.lap3__deck, .lap3__bottom { width: var(--W); height: var(--D); left: calc(var(--W) / -2); border-radius: 3% / 4.4%; }
+.lap3__deck { top: calc(var(--hy) - var(--D) / 2); transform: rotateX(90deg); background: linear-gradient(180deg, var(--deck), color-mix(in srgb, var(--c) 90%, #fff)); }
+.lap3__kb { position: absolute; left: 7%; right: 7%; top: 6%; height: 46%; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #111 0 6.2%, transparent 6.2% 6.9%), repeating-linear-gradient(180deg, #111 0 14.5%, transparent 14.5% 16.6%);
+  box-shadow: inset 0 0 0 2px var(--deck); opacity: .9; }
+.lap3__pad { position: absolute; left: 31%; right: 31%; top: 58%; height: 34%; border-radius: 4px;
+  background: color-mix(in srgb, var(--c) 88%, #fff); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.lap3__bottom { top: calc(var(--hy) + var(--T) - var(--D) / 2); transform: rotateX(-90deg); background: color-mix(in srgb, var(--c) 60%, #000); }
+.lap3__front { width: var(--W); height: var(--T); left: calc(var(--W) / -2); top: var(--hy); transform: translateZ(calc(var(--D) / 2)); }
+.lap3__back { width: var(--W); height: var(--T); left: calc(var(--W) / -2); top: var(--hy); transform: translateZ(calc(var(--D) / -2)) rotateY(180deg);
+  background: color-mix(in srgb, var(--c) 65%, #000); border-radius: 3px; }
+.lap3__side { width: var(--D); height: var(--T); top: var(--hy); background: color-mix(in srgb, var(--c) 70%, #000); border-radius: 3px; }
+.lap3__side.r { left: calc(var(--W) / 2 - var(--D) / 2); transform: rotateY(90deg); }
+.lap3__side.l { left: calc(var(--W) / -2 - var(--D) / 2); transform: rotateY(-90deg); }

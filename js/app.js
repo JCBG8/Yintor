@@ -215,8 +215,13 @@
   }
 
   /* Modelo 3D con las fotos reales (frente y reverso) y grosor; si no hay fotos, la ilustración */
+  const isLap3d = (p, c) => !!(((window.SPIN3D || {})[p.id] || {})[c] || {}).lap;
   function spinModel(p, c) {
     const m = ((window.SPIN3D || {})[p.id] || {})[c];
+    if (m && m.lap) return `<div class="lap3" style="--a:${m.a};--eh:${m.eh};--c:${m.c}" role="img" aria-label="${esc(p.name)} en 3D">
+          <div class="lap3__lid"><img class="lap3__screen" src="${m.s}" alt="" decoding="async"/><i class="lap3__lidmid"></i><img class="lap3__lidback" src="${m.l}" alt="" decoding="async"/></div>
+          <div class="lap3__deck"><span class="lap3__kb"></span><span class="lap3__pad"></span></div>
+          <div class="lap3__bottom"></div><img class="lap3__front" src="${m.e}" alt=""/><i class="lap3__back"></i><i class="lap3__side l"></i><i class="lap3__side r"></i></div>`;
     if (!m) return `<div class="spin3d__face">${deviceSVG(p, c)}</div>
           <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, c)}</div>`;
     const n = 7, layers = Array.from({ length: n }, (_, k) => `<img class="p3__layer" src="${m.b}" alt="" style="--z:${(-m.d / 2 + 1 + k * (m.d - 2) / (n - 1)).toFixed(2)}px"/>`).join('');
@@ -239,7 +244,7 @@
         <div><strong>${allColors(p).length}</strong><span>${allColors(p).length === 1 ? 'color' : 'colores'}</span></div>
       </div>
       <div class="slide__media"><div class="slide__glow" style="--c:${COLORS[s.color].hex}"></div>
-        <div class="spin3d"><div class="spin3d__rot">${spinModel(p, s.color)}</div></div></div>
+        <div class="spin3d ${isLap3d(p, s.color) ? 'spin3d--lap' : ''}"><div class="spin3d__tilt"><div class="spin3d__rot">${spinModel(p, s.color)}</div></div></div></div>
     </div>`;
   }
 
