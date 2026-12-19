@@ -41,6 +41,13 @@ function defs(id, hex) {
       <stop offset=".45" stop-color="#11131a"/>
       <stop offset="1" stop-color="#000"/>
     </radialGradient>
+    <linearGradient id="prism${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd1a1"/><stop offset=".35" stop-color="#b8f0ff"/>
+      <stop offset=".65" stop-color="#e4c2ff"/><stop offset="1" stop-color="#fff2b3"/>
+    </linearGradient>
+    <pattern id="tex${id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="none"/><line x1="0" y1="0" x2="0" y2="5" stroke="#fff" stroke-opacity=".07" stroke-width="1.6"/>
+    </pattern>
     <filter id="sh${id}" x="-30%" y="-30%" width="160%" height="160%">
       <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".45"/>
     </filter>
@@ -56,47 +63,91 @@ function phoneBack(id, hex, style) {
   const ring = shade(hex, isLight(hex) ? -0.18 : 0.18);
   const mod = shade(hex, isLight(hex) ? -0.06 : 0.1);
   let cam = '';
+  const flash = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6d6" opacity=".85"/>`;
+  const dark = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0b0b0e" stroke="${ring}" stroke-width="2"/>`;
+  let texture = false;
+  /* Diseños reales del módulo de cámaras (ver `style` en data.js) */
   switch (style) {
-    case 'applePro':
-      cam = `<rect x="22" y="22" width="96" height="96" rx="26" fill="${mod}" stroke="${ring}" stroke-width="2"/>
-        ${lens(id, 48, 48, 15, ring)}${lens(id, 48, 92, 15, ring)}${lens(id, 90, 70, 15, ring)}
-        <circle cx="94" cy="36" r="5" fill="#fff6d6" opacity=".8"/>`; break;
-    case 'apple':
-      cam = `<rect x="22" y="22" width="70" height="96" rx="24" fill="${mod}" stroke="${ring}" stroke-width="2"/>
-        ${lens(id, 57, 48, 14, ring)}${lens(id, 57, 92, 14, ring)}
-        <circle cx="82" cy="70" r="4" fill="#fff6d6" opacity=".8"/>`; break;
-    case 'samsung':
-      cam = `${lens(id, 42, 46, 14, ring)}${lens(id, 42, 88, 14, ring)}${lens(id, 42, 130, 14, ring)}
-        <circle cx="72" cy="46" r="4" fill="#fff6d6" opacity=".8"/>`; break;
-    case 'poco':
-      cam = `<rect x="16" y="20" width="168" height="72" rx="20" fill="#111" opacity=".85"/>
-        ${lens(id, 50, 56, 18, '#2a2a2a')}${lens(id, 98, 56, 12, '#2a2a2a')}
-        <text x="168" y="62" text-anchor="end" font-family="Inter,Arial" font-weight="800" font-size="14" fill="#fff" opacity=".85">POCO</text>`; break;
-    case 'moto':
-      cam = `<rect x="22" y="22" width="92" height="92" rx="22" fill="${mod}" stroke="${ring}" stroke-width="2"/>
-        ${lens(id, 50, 50, 16, ring)}${lens(id, 88, 50, 11, ring)}${lens(id, 50, 88, 11, ring)}
-        <circle cx="88" cy="88" r="5" fill="#fff6d6" opacity=".8"/>`; break;
-    default: // xiaomi
+    case 'applePro': // iPhone 17/18 Pro: meseta de aluminio de lado a lado, 3 lentes en triángulo, flash y LiDAR a la derecha
+      cam = `<path d="M10 43 A33 33 0 0 1 43 10 H157 A33 33 0 0 1 190 43 V124 Q190 134 180 134 H20 Q10 134 10 124 Z" fill="${mod}" stroke="${ring}" stroke-width="2"/>
+        <rect x="20" y="20" width="104" height="104" rx="30" fill="${shade(hex, -0.12)}" opacity=".55"/>
+        ${lens(id, 46, 46, 17, ring)}${lens(id, 46, 98, 17, ring)}${lens(id, 94, 72, 17, ring)}
+        ${flash(160, 46, 7)}${dark(160, 96, 8)}<circle cx="138" cy="72" r="2.5" fill="#0b0b0e"/>`; break;
+    case 'applePill': // iPhone 16/17: isla vertical tipo píldora con 2 lentes, flash por fuera
+      cam = `<rect x="22" y="22" width="56" height="116" rx="28" fill="${mod}" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 50, 52, 16, ring)}${lens(id, 50, 108, 16, ring)}
+        ${flash(96, 48, 6)}<circle cx="96" cy="80" r="2.5" fill="#0b0b0e"/>`; break;
+    case 'appleDiag': // iPhone 15: módulo cuadrado con 2 lentes en diagonal
+      cam = `<rect x="22" y="22" width="100" height="100" rx="28" fill="${mod}" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 50, 50, 17, ring)}${lens(id, 94, 94, 17, ring)}
+        ${flash(96, 46, 6)}<circle cx="50" cy="96" r="2.5" fill="#0b0b0e"/>`; break;
+    case 'samsung': // Galaxy S24+: 3 lentes alineadas verticalmente sin isla, flash al lado
+      cam = `${lens(id, 42, 48, 15, ring)}${lens(id, 42, 94, 15, ring)}${lens(id, 42, 140, 15, ring)}
+        ${flash(76, 48, 5)}`; break;
+    case 'squircle4': // Redmi Note 15 Pro+: isla "squircle" con 4 elementos (2 cámaras, flash y láser)
+      cam = `<rect x="20" y="20" width="116" height="116" rx="42" fill="${mod}" stroke="${ring}" stroke-width="3"/>
+        <rect x="27" y="27" width="102" height="102" rx="36" fill="none" stroke="${ring}" stroke-width="1" opacity=".6"/>
+        ${lens(id, 56, 56, 21, ring)}${lens(id, 56, 102, 15, ring)}
+        ${dark(102, 56, 10)}${flash(102, 56, 4)}${dark(102, 102, 10)}`; break;
+    case 'squircle3': // Redmi Note 14 Pro+: isla "squircle" con 3 cámaras y flash
+      cam = `<rect x="20" y="20" width="116" height="116" rx="42" fill="${mod}" stroke="${ring}" stroke-width="3"/>
+        ${lens(id, 56, 56, 21, ring)}${lens(id, 102, 56, 14, ring)}${lens(id, 56, 102, 14, ring)}
+        ${flash(102, 102, 6)}`; break;
+    case 'note17': // Redmi Note 17 / 17 Pro: isla compacta de metal en la esquina
+      cam = `<rect x="22" y="22" width="68" height="122" rx="30" fill="${shade(hex, isLight(hex) ? -0.1 : 0.16)}" stroke="${shade(hex, 0.35)}" stroke-width="3"/>
+        ${lens(id, 56, 56, 18, ring)}${lens(id, 56, 110, 15, ring)}
+        ${flash(110, 44, 6)}`; break;
+    case 'ring': // Redmi A7 Pro: anillo prismático alrededor de la cámara
+      cam = `<circle cx="66" cy="68" r="46" fill="${mod}"/>
+        <circle cx="66" cy="68" r="40" fill="none" stroke="url(#prism${id})" stroke-width="6"/>
+        ${lens(id, 66, 68, 20, ring)}
+        ${flash(132, 40, 6)}`; break;
+    case 'pocoX8': // POCO X8 Pro: sin isla, solo un contorno alrededor de 2 cámaras y flash; anillos con acento rojo
+      cam = `<rect x="22" y="22" width="60" height="160" rx="30" fill="none" stroke="${ring}" stroke-width="2.5"/>
+        ${lens(id, 52, 56, 18, '#d8372b')}${lens(id, 52, 112, 15, '#d8372b')}
+        ${flash(52, 158, 6)}`; break;
+    case 'pocoM8': // POCO M8 Pro: deco tipo "cráter flotante"
+      cam = `<rect x="20" y="20" width="108" height="108" rx="40" fill="${mod}" stroke="${ring}" stroke-width="2"/>
+        <circle cx="56" cy="56" r="30" fill="${shade(hex, isLight(hex) ? -0.12 : 0.08)}" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 56, 56, 20, ring)}${lens(id, 56, 104, 12, ring)}
+        ${flash(102, 52, 6)}`; break;
+    case 'square': // POCO C85: módulo cuadrado de vidrio en la esquina superior izquierda
+      cam = `<rect x="22" y="22" width="88" height="88" rx="22" fill="#0e0e12" opacity=".88" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 50, 50, 18, '#2a2a30')}${lens(id, 50, 88, 9, '#2a2a30')}
+        ${flash(86, 50, 6)}`; break;
+    case 'moto': // Edge 70 Fusion: isla cuadrada de otro material + 3 cámaras, respaldo con textura
+      texture = true;
+      cam = `<rect x="20" y="20" width="104" height="104" rx="30" fill="${shade(hex, isLight(hex) ? -0.14 : -0.2)}" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 50, 50, 18, ring)}${lens(id, 96, 50, 14, ring)}${lens(id, 50, 96, 14, ring)}
+        ${flash(96, 96, 6)}`; break;
+    case 'motoG': // Moto G17 Power: isla vertical con 2 cámaras y flash, cuero vegano
+      texture = true;
+      cam = `<rect x="22" y="22" width="60" height="146" rx="22" fill="${mod}" stroke="${ring}" stroke-width="2"/>
+        ${lens(id, 52, 54, 18, ring)}${lens(id, 52, 106, 14, ring)}
+        ${flash(52, 146, 6)}`; break;
+    default:
       cam = `<rect x="22" y="22" width="100" height="100" rx="24" fill="${mod}" stroke="${ring}" stroke-width="2"/>
         ${lens(id, 50, 50, 15, ring)}${lens(id, 94, 50, 15, ring)}${lens(id, 50, 94, 12, ring)}
-        <circle cx="94" cy="94" r="5" fill="#fff6d6" opacity=".8"/>`;
+        ${flash(94, 94)}`;
   }
   return `
   <g filter="url(#sh${id})">
     <rect x="6" y="6" width="188" height="388" rx="36" fill="${shade(hex, -0.25)}"/>
     <rect x="10" y="10" width="180" height="380" rx="33" fill="url(#body${id})"/>
+    ${texture ? `<rect x="10" y="10" width="180" height="380" rx="33" fill="url(#tex${id})"/>` : ''}
     <rect x="10" y="10" width="180" height="380" rx="33" fill="url(#gloss${id})"/>
     ${cam}
   </g>`;
 }
 
-function phoneFront(id, hex) {
+function phoneFront(id, hex, p = {}) {
+  const apple = p.brand === 'apple';
   return `
   <g filter="url(#sh${id})">
     <rect x="6" y="6" width="188" height="388" rx="36" fill="${shade(hex, -0.2)}"/>
     <rect x="12" y="12" width="176" height="376" rx="30" fill="#050505"/>
     <rect x="18" y="18" width="164" height="364" rx="25" fill="url(#screen${id})"/>
-    <circle cx="100" cy="34" r="6" fill="#050505"/>
+    ${apple ? '<rect x="74" y="27" width="52" height="16" rx="8" fill="#050505"/>' : '<circle cx="100" cy="34" r="6" fill="#050505"/>'}
     <text x="100" y="118" text-anchor="middle" font-family="Inter,Arial" font-weight="300" font-size="54" fill="#fff">9:41</text>
     <text x="100" y="142" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#fff" opacity=".8">sábado, 19 de diciembre</text>
     <text x="100" y="320" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="20" letter-spacing="4" fill="#fff" opacity=".9">YINTOR</text>
@@ -107,7 +158,7 @@ function phoneFront(id, hex) {
 const RENDER = {
   phone(id, hex, p) {
     return `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg">${defs(id, hex)}
-      <g transform="translate(180 10) rotate(6 100 200) scale(.96)">${phoneFront(id, hex)}</g>
+      <g transform="translate(180 10) rotate(6 100 200) scale(.96)">${phoneFront(id, hex, p)}</g>
       <g transform="translate(30 30) rotate(-6 100 200)">${phoneBack(id, hex, p.style)}</g>
     </svg>`;
   },

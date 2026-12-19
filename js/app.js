@@ -17,7 +17,10 @@
     set(k, v) { try { localStorage.setItem('yintor-' + k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } },
   };
   let quote = store.get('quote', []);      // [{pid, vi, color, qty}]
-  let compare = store.get('compare', []);  // [pid]
+  // descarta entradas guardadas con productos, versiones o colores que ya no existen
+  quote = quote.filter(i => byId[i.pid] && byId[i.pid].variants[i.vi] && byId[i.pid].variants[i.vi].colors.includes(i.color) && COLORS[i.color]);
+  store.set('quote', quote);
+  let compare = store.get('compare', []).filter(id => byId[id]);  // [pid]
   const sel = {};                          // selección por producto {vi, color}
 
   const getSel = (p) => {
