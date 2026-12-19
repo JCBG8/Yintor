@@ -32,9 +32,9 @@ function defs(id, hex) {
       <stop offset=".35" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="screen${id}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff9a2e"/>
-      <stop offset=".45" stop-color="#ff5e00"/>
-      <stop offset="1" stop-color="#1a0a00"/>
+      <stop offset="0" stop-color="${__wall[0]}"/>
+      <stop offset=".5" stop-color="${__wall[1]}"/>
+      <stop offset="1" stop-color="${__wall[2]}"/>
     </linearGradient>
     <radialGradient id="lens${id}" cx=".35" cy=".35" r=".7">
       <stop offset="0" stop-color="#4a5568"/>
@@ -342,8 +342,39 @@ const RENDER = {
   },
 };
 
+/* Fondos de pantalla neutros: cada celular, tablet o portátil tiene uno distinto */
+const WALLS = [
+  ['#8a9bb0', '#4b5a6e', '#151b24'], // pizarra
+  ['#d8cbb6', '#9c8b72', '#2a241c'], // arena
+  ['#a9b8a2', '#6a7a66', '#1a2119'], // salvia
+  ['#b9a8b8', '#7b6a7c', '#211a22'], // malva
+  ['#9a9a9e', '#5c5c62', '#141416'], // grafito
+  ['#9fb4b3', '#5f7675', '#152020'], // gris verdoso
+  ['#bfb2a8', '#85776c', '#231d19'], // topo
+  ['#aeb0c9', '#6f7290', '#191a26'], // lavanda gris
+  ['#c9c6bf', '#8e8a82', '#22211e'], // piedra
+  ['#b9c6cf', '#7a8b97', '#1b2329'], // niebla
+  ['#c8aeaa', '#8b6f6b', '#241a19'], // rosa empolvado
+  ['#b3b49a', '#76775e', '#1f2018'], // oliva gris
+  ['#8c97b5', '#4d5775', '#121622'], // azul noche
+  ['#b5aca0', '#7a7166', '#1e1b17'], // gris cálido
+  ['#a3b6c2', '#657b88', '#141c22'], // azul salvia
+  ['#a7a2b5', '#6b6679', '#1a1820'], // humo
+];
+let __wall = WALLS[0];
+const __wallIdx = {};
+function wallFor(product) {
+  if (!(product.id in __wallIdx)) {
+    const list = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).filter(x => ['phone', 'tablet', 'laptop'].includes(x.device));
+    list.forEach((x, i) => { __wallIdx[x.id] = i % WALLS.length; });
+    if (!(product.id in __wallIdx)) __wallIdx[product.id] = 0;
+  }
+  return WALLS[__wallIdx[product.id]];
+}
+
 function deviceSVG(product, colorKey) {
   const id = 'd' + (++__uid);
+  __wall = wallFor(product);
   const hex = (COLORS[colorKey] || COLORS.negro).hex;
   return RENDER[product.device](id, hex, product);
 }
