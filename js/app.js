@@ -51,8 +51,6 @@
   function updateBadges() {
     const n = quote.reduce((a, i) => a + i.qty, 0);
     const b = $('#quoteCount'); b.textContent = n; b.hidden = n === 0;
-    const cb = $('#compareBar');
-    if (cb) renderCompareBar();
   }
 
   function addToQuote(pid, qty = 1) {
@@ -73,7 +71,6 @@
     }
     store.set('compare', compare);
     $$(`[data-action="compare"][data-pid="${pid}"]`).forEach(b => b.classList.toggle('on', compare.includes(pid)));
-    renderCompareBar();
   }
 
   /* ---------------- Componentes ---------------- */
@@ -629,16 +626,6 @@
     });
   }
 
-  function renderCompareBar() {
-    let bar = $('#compareBar');
-    const route = parseHash().route;
-    if (!compare.length || route === 'comparar') { bar && bar.remove(); return; }
-    if (!bar) { bar = document.createElement('div'); bar.id = 'compareBar'; bar.className = 'cbar'; document.body.appendChild(bar); }
-    bar.innerHTML = `<span class="muted small">Comparar</span>
-      ${compare.map(id => `<span class="cbar__item">${esc(byId[id].name)}<button data-action="compare" data-pid="${id}" aria-label="Quitar">${ICONS.x}</button></span>`).join('')}
-      <a class="btn btn--primary sm" href="#/comparar">Ver comparación (${compare.length})</a>`;
-  }
-
   /* ---- Cotización ---- */
   function viewQuote() {
     const total = quote.reduce((a, i) => a + priceOf(byId[i.pid].variants[i.vi], i.color) * i.qty, 0);
@@ -755,7 +742,6 @@
     closeMenu();
     if (keepScroll) scrollTo(0, y); else scrollTo({ top: 0 });
     bindShowcase(); bindPriceMap(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
-    renderCompareBar();
     reveal(); counters();
   }
 

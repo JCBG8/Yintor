@@ -396,16 +396,6 @@ input[type="range"] { accent-color: var(--orange); width: 100%; }
 .cmp__k { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
 .inline-ico { display: inline; width: 16px; height: 16px; vertical-align: -3px; color: var(--orange); }
 
-.cbar {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 12px 10px 18px; border-radius: 16px; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--orange);
-  box-shadow: var(--shadow); max-width: calc(100% - 24px); animation: up .4s var(--ease);
-}
-@keyframes up { from { transform: translate(-50%, 30px); opacity: 0; } }
-.cbar__item { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 8px; background: var(--surface-2); font-size: .82rem; font-weight: 600; }
-.cbar__item button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; }
-.cbar__item button:hover { color: var(--orange); }
-.cbar__item svg { width: 13px; height: 13px; }
 
 /* ---------------- Cotización ---------------- */
 .quote { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
@@ -539,10 +529,6 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 /* puntos del mapa: color del producto con halo naranja */
 .pm-fill { stroke: var(--orange); stroke-width: 3; }
 .pm-ring { stroke: rgba(255, 162, 76, .35); stroke-width: 8; }
-@media (max-width: 560px) {
-  .cbar { flex-wrap: nowrap; gap: 8px; }
-  .cbar__item { display: none; }
-}
 
 /* ---------------- Logo Yintor (cambia con el tema) ---------------- */
 [data-theme="dark"]  { --logo-ink: #ffffff; --logo-accent: #ff6b00; --logo-sub: #bdbdc2; }
