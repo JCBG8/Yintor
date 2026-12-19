@@ -171,7 +171,14 @@ p { margin: 0; }
 .slide__stats strong { font-size: 1.05rem; font-weight: 800; }
 .slide__stats span { font-size: .75rem; color: var(--muted); }
 .slide__media { position: relative; height: 300px; display: grid; place-items: center; }
-.slide__media svg { height: 100%; width: auto; position: relative; animation: float 6s ease-in-out infinite; }
+/* Giro 360° sobre su propio eje (una vuelta cada 8 s) */
+.spin3d { position: relative; height: 100%; aspect-ratio: 1; perspective: 1100px; animation: float 6s ease-in-out infinite; }
+.spin3d__rot { position: absolute; inset: 0; transform-style: preserve-3d; animation: spin360 8s linear infinite; }
+.spin3d__face { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.spin3d__face--back { transform: rotateY(180deg); }
+.spin3d__face svg { height: 100%; width: auto; }
+@keyframes spin360 { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin3d, .spin3d__rot { animation: none; } }
 .slide__glow, .card__glow, .stage__glow {
   position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%, -50%);
   background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, var(--orange)) 0%, transparent 65%); opacity: .45; filter: blur(30px); transition: background .5s;

@@ -227,7 +227,11 @@
         <div><strong>${esc(v.label)}</strong><span>${p.category === 'celulares' || p.category === 'laptops' ? 'RAM + almac.' : 'versión'}</span></div>
         <div><strong>${allColors(p).length}</strong><span>${allColors(p).length === 1 ? 'color' : 'colores'}</span></div>
       </div>
-      <div class="slide__media"><div class="slide__glow" style="--c:${COLORS[s.color].hex}"></div>${deviceSVG(p, s.color)}</div>
+      <div class="slide__media"><div class="slide__glow" style="--c:${COLORS[s.color].hex}"></div>
+        <div class="spin3d"><div class="spin3d__rot">
+          <div class="spin3d__face">${deviceSVG(p, s.color)}</div>
+          <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, s.color)}</div>
+        </div></div></div>
     </div>`;
   }
 
@@ -247,12 +251,14 @@
     const root = $('#showcase'); if (!root) return;
     const slides = $$('.slide', root), dots = $$('.dot', root), prog = $('#showProg');
     let i = 0, paused = false, t0 = performance.now();
-    const DUR = 5500;
+    const DUR = 8000; // una vuelta completa del equipo (8 s) por producto
     const go = (n) => {
       i = (n + slides.length) % slides.length;
       slides.forEach((s, k) => s.classList.toggle('on', k === i));
       dots.forEach((d, k) => d.classList.toggle('on', k === i));
       t0 = performance.now();
+      const rot = $('.spin3d__rot', slides[i]); // el giro arranca de frente con cada producto
+      if (rot) { rot.style.animation = 'none'; void rot.offsetWidth; rot.style.animation = ''; }
     };
     root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-show]'); if (!b) return;
