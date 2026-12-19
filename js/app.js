@@ -93,13 +93,22 @@
     </div>`;
   };
 
+  /* Imagen de la tarjeta: foto oficial del color elegido; si no hay, la ilustración */
+  const CARD_PHOTO = { 'macbook-pro-m4-pro': 1, 'macbook-air-m5': 1 }; // portátiles: vista abierta
+  function cardArt(p, c) {
+    const ph = ((window.COLOR_PHOTOS || {})[p.id] || {})[c];
+    if (!ph) return deviceSVG(p, c);
+    const x = ph[Math.min(CARD_PHOTO[p.id] || 0, ph.length - 1)];
+    return `<img class="card__photo" src="${x.src}" alt="${esc(p.name)} ${COLORS[c].name}" loading="lazy" decoding="async"/>`;
+  }
+
   function card(p) {
     const s = getSel(p);
     const many = p.variants.length > 1 || p.variants.some(v => v.colorPrice);
     return `<article class="card reveal" data-card="${p.id}">
       <a class="card__media" href="#/producto/${p.id}" aria-label="Ver ${esc(p.name)}">
         <div class="card__glow" style="--c:${COLORS[s.color].hex}"></div>
-        <div class="card__svg">${deviceSVG(p, s.color)}</div>
+        <div class="card__svg">${cardArt(p, s.color)}</div>
         ${p.network ? `<span class="pill pill--net">${p.network}</span>` : ''}
       </a>
       <div class="card__body">
@@ -125,7 +134,7 @@
     const p = byId[pid], s = getSel(p);
     // tarjetas
     $$(`[data-card="${pid}"]`).forEach(c => {
-      c.querySelector('.card__svg').innerHTML = deviceSVG(p, s.color);
+      c.querySelector('.card__svg').innerHTML = cardArt(p, s.color);
       c.querySelector('.card__glow').style.setProperty('--c', COLORS[s.color].hex);
       c.querySelector('.card__color').textContent = COLORS[s.color].name;
       const sw = c.querySelector('.swatches'); sw.outerHTML = swatches(p);
