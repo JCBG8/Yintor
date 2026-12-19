@@ -3,7 +3,7 @@
 Single Page Application (SPA) para presentar **Yintor**, tienda de celulares y tecnología, con paleta negro + naranja.
 
 ## Funciones
-- **Inicio**: hero, carrusel de destacados, contadores, categorías y un *mapa de precios* interactivo (marca × precio, escala logarítmica).
+- **Inicio**: hero, carrusel de destacados, contadores, categorías y productos destacados.
 - **Catálogo**: búsqueda, filtros por marca, categoría, red (4G/5G) y precio máximo, y orden. Cambia el color de cada equipo en la propia tarjeta.
 - **Ficha de producto**: ilustración que se repinta con el color elegido, versiones (RAM/almacenamiento), precio por versión y color, especificaciones y productos relacionados.
 - **Comparador** de hasta 3 productos con gráfico de precios.

@@ -207,19 +207,6 @@
     </section>
 
     <section class="wrap section">
-      <header class="sec-head reveal"><span class="kicker">Mapa de precios</span><h2>Cada producto, ubicado por marca y precio</h2>
-        <p class="muted">Pasa el cursor sobre un punto para ver el equipo; haz clic para abrir su ficha. Escala logarítmica.</p></header>
-      <div class="pricemap reveal" id="pricemap">
-        <div class="pricemap__filters" id="pmFilters">
-          <button class="chip on" data-pm="all">Todos</button>
-          ${Object.entries(CATEGORIES).map(([k, c]) => `<button class="chip" data-pm="${k}">${c.name}</button>`).join('')}
-        </div>
-        <div class="pricemap__chart" id="pmChart"></div>
-        <div class="pricemap__tip" id="pmTip" hidden></div>
-      </div>
-    </section>
-
-    <section class="wrap section">
       <header class="sec-head reveal row"><div><span class="kicker">Destacados</span><h2>Los más buscados</h2></div>
         <a class="btn btn--ghost" href="#/catalogo">Ver todo ${ICONS.arrowR}</a></header>
       <div class="grid">${featured.slice(0, 8).map(card).join('')}</div>
@@ -254,68 +241,6 @@
         <div class="pay__item">${ICONS.bag}<div><b>Cotiza sin compromiso</b><span class="muted small">Arma tu lista y compártela.</span></div></div>
       </div>
     </section>`;
-
-  /* ---- Mapa de precios (visualización) ---- */
-  function drawPriceMap(cat = 'all') {
-    const el = $('#pmChart'); if (!el) return;
-    const items = PRODUCTS.filter(p => cat === 'all' || p.category === cat);
-    const brands = Object.keys(BRANDS);
-    const lo = Math.log10(20000), hi = Math.log10(12000000);
-    const W = 1000, rowH = 64, padL = 120, padR = 30, top = 20, H = top + brands.length * rowH + 40;
-    const x = (v) => padL + (Math.log10(v) - lo) / (hi - lo) * (W - padL - padR);
-    const ticks = [30000, 100000, 300000, 1000000, 3000000, 10000000];
-    let svg = `<svg viewBox="0 0 ${W} ${H}" class="pm-svg" role="img" aria-label="Precios por marca">`;
-    ticks.forEach(t => {
-      svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H - 34}" class="pm-grid"/>
-              <text x="${x(t)}" y="${H - 12}" text-anchor="middle" class="pm-tick">${fmtShort(t)}</text>`;
-    });
-    brands.forEach((b, i) => {
-      const y = top + i * rowH + rowH / 2;
-      const list = items.filter(p => p.brand === b);
-      svg += `<text x="${padL - 18}" y="${y + 5}" text-anchor="end" class="pm-label">${BRANDS[b].name}</text>
-              <line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" class="pm-track"/>`;
-      if (list.length) {
-        const mn = Math.min(...list.map(minPrice)), mx = Math.max(...list.map(maxPrice));
-        svg += `<line x1="${x(mn)}" x2="${x(mx)}" y1="${y}" y2="${y}" class="pm-range"/>`;
-      }
-      list.forEach((p, j) => {
-        const jitter = ((j % 3) - 1) * 12;
-        const c = COLORS[getSel(p).color].hex;
-        svg += `<g class="pm-dot" data-pid="${p.id}" tabindex="0" role="link" aria-label="${esc(p.name)} ${fmtCOP(minPrice(p))}">
-          <circle cx="${x(minPrice(p))}" cy="${y + jitter}" r="11" fill="${c}" class="pm-fill"/>
-          <circle cx="${x(minPrice(p))}" cy="${y + jitter}" r="11" class="pm-ring"/></g>`;
-      });
-    });
-    svg += '</svg>';
-    el.innerHTML = svg;
-  }
-
-  function bindPriceMap() {
-    const chart = $('#pmChart'), tip = $('#pmTip'), box = $('#pricemap');
-    if (!chart) return;
-    drawPriceMap();
-    $('#pmFilters').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-pm]'); if (!b) return;
-      $$('#pmFilters .chip').forEach(c => c.classList.toggle('on', c === b));
-      drawPriceMap(b.dataset.pm);
-    });
-    const show = (g, ev) => {
-      const p = byId[g.dataset.pid];
-      tip.innerHTML = `<div class="tip__svg">${deviceSVG(p, getSel(p).color)}</div><div><span class="brandtag">${BRANDS[p.brand].name}</span>
-        <b>${esc(p.name)}</b><span class="muted small">${p.variants.map(v => esc(v.label)).join(' · ')}</span><strong>${fmtCOP(minPrice(p))}${maxPrice(p) > minPrice(p) ? ' – ' + fmtCOP(maxPrice(p)) : ''}</strong></div>`;
-      tip.hidden = false;
-      const r = box.getBoundingClientRect(), gr = g.getBoundingClientRect();
-      let left = gr.left - r.left + gr.width / 2 - 140;
-      left = Math.max(8, Math.min(left, r.width - 288));
-      tip.style.left = left + 'px';
-      tip.style.top = (gr.top - r.top - tip.offsetHeight - 12) + 'px';
-    };
-    chart.addEventListener('mouseover', (e) => { const g = e.target.closest('.pm-dot'); if (g) show(g, e); });
-    chart.addEventListener('focusin', (e) => { const g = e.target.closest('.pm-dot'); if (g) show(g, e); });
-    chart.addEventListener('mouseleave', () => { tip.hidden = true; });
-    chart.addEventListener('click', (e) => { const g = e.target.closest('.pm-dot'); if (g) location.hash = '#/producto/' + g.dataset.pid; });
-    chart.addEventListener('keydown', (e) => { const g = e.target.closest('.pm-dot'); if (g && e.key === 'Enter') location.hash = '#/producto/' + g.dataset.pid; });
-  }
 
   /* ---- Carrusel destacado ---- */
   let showTimer = null;
@@ -744,7 +669,7 @@
     $$('#navLinks a').forEach(a => a.classList.toggle('active', a.dataset.route === route || (route === 'producto' && a.dataset.route === 'catalogo')));
     closeMenu();
     if (keepScroll) scrollTo(0, y); else scrollTo({ top: 0 });
-    bindShowcase(); bindPriceMap(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
+    bindShowcase(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
     reveal(); counters();
   }
 
