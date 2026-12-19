@@ -54,12 +54,39 @@ function defs(id, hex) {
   </defs>`;
 }
 
+/* Lente con anillo metálico, vidrio oscuro, anillos internos y reflejos */
 const lens = (id, x, y, r, ring) => `
-  <circle cx="${x}" cy="${y}" r="${r + 4}" fill="${ring}"/>
-  <circle cx="${x}" cy="${y}" r="${r}" fill="url(#lens${id})"/>
-  <circle cx="${x - r * .35}" cy="${y - r * .35}" r="${r * .22}" fill="#fff" opacity=".35"/>`;
+  <circle cx="${x}" cy="${y}" r="${r + 4.5}" fill="${ring}"/>
+  <circle cx="${x}" cy="${y}" r="${r + 4.5}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="#050507"/>
+  <circle cx="${x}" cy="${y}" r="${r * .78}" fill="url(#lens${id})"/>
+  <circle cx="${x}" cy="${y}" r="${r * .78}" fill="none" stroke="#3a3d48" stroke-width="1.2"/>
+  <circle cx="${x}" cy="${y}" r="${r * .42}" fill="#07080c" stroke="#262a36" stroke-width="1"/>
+  <circle cx="${x + r * .18}" cy="${y + r * .2}" r="${r * .16}" fill="#5b4bd1" opacity=".35"/>
+  <circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .2}" fill="#fff" opacity=".45"/>`;
 
-function phoneBack(id, hex, style) {
+/* Logos de marca en la posición real del respaldo (relieve en el tono del equipo) */
+const APPLE_LOGO = 'M20 14 C14 10 4 12 4 25 C4 36 11 46 16 46 C18 46 19 45 20 45 C21 45 22 46 24 46 C29 46 36 36 36 30 C31 28 29 24 29 21 C29 17 31 15 33 14 C30 10 26 10 20 14 Z M20 12 C20 7 24 3 28 3 C28 8 24 12 20 12 Z';
+
+function brandMark(p, hex, x = 100) {
+  const ink = shade(hex, isLight(hex) ? -0.22 : 0.3);
+  const word = (t, y, size, ls) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="${size}" letter-spacing="${ls}" fill="${ink}" opacity=".9">${t}</text>`;
+  switch (p.brand) {
+    case 'apple':   // manzana centrada, brillante sobre el acabado
+      return `<path d="${APPLE_LOGO}" transform="translate(${x - 20} 176) scale(1)" fill="${shade(hex, isLight(hex) ? -0.12 : 0.22)}" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/>`;
+    case 'samsung': // wordmark SAMSUNG abajo
+      return word('SAMSUNG', 352, 11, 2.4);
+    case 'poco':    // POCO abajo
+      return word('POCO', 356, 13, 3);
+    case 'motorola':// emblema "batwing" centrado
+      return `<g transform="translate(${x} 212)" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round" opacity=".9">
+        <circle r="15"/><path d="M-10 7 L-5.5 -8 L0 3 L5.5 -8 L10 7"/></g>`;
+    default:        // Redmi / Xiaomi
+      return word(p.name.startsWith('Mi ') ? 'Xiaomi' : 'REDMI', 356, 12, 2.6);
+  }
+}
+
+function phoneBack(id, hex, style, p = {}) {
   const ring = shade(hex, isLight(hex) ? -0.18 : 0.18);
   const mod = shade(hex, isLight(hex) ? -0.06 : 0.1);
   let cam = '';
@@ -136,7 +163,12 @@ function phoneBack(id, hex, style) {
     <rect x="10" y="10" width="180" height="380" rx="33" fill="url(#body${id})"/>
     ${texture ? `<rect x="10" y="10" width="180" height="380" rx="33" fill="url(#tex${id})"/>` : ''}
     <rect x="10" y="10" width="180" height="380" rx="33" fill="url(#gloss${id})"/>
+    <rect x="7.5" y="7.5" width="185" height="385" rx="35" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5"/>
+    <rect x="194" y="104" width="4" height="46" rx="2" fill="${shade(hex, -0.3)}"/>
+    <rect x="194" y="164" width="4" height="30" rx="2" fill="${shade(hex, -0.3)}"/>
+    ${p.brand === 'apple' ? `<rect x="194" y="236" width="4" height="26" rx="2" fill="${shade(hex, -0.4)}"/>` : ''}
     ${cam}
+    ${brandMark(p, hex)}
   </g>`;
 }
 
@@ -159,7 +191,7 @@ const RENDER = {
   phone(id, hex, p) {
     return `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg">${defs(id, hex)}
       <g transform="translate(180 10) rotate(6 100 200) scale(.96)">${phoneFront(id, hex, p)}</g>
-      <g transform="translate(30 30) rotate(-6 100 200)">${phoneBack(id, hex, p.style)}</g>
+      <g transform="translate(30 30) rotate(-6 100 200)">${phoneBack(id, hex, p.style, p)}</g>
     </svg>`;
   },
   tablet(id, hex) {
