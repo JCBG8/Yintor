@@ -5,7 +5,7 @@ Single Page Application (SPA) para presentar **Yintor**, tienda de celulares y t
 ## Funciones
 - **Inicio**: hero, carrusel de destacados, contadores, categorías y productos destacados.
 - **Catálogo**: búsqueda, filtros por marca, categoría, red (4G/5G) y precio máximo, y orden. Cambia el color de cada equipo en la propia tarjeta.
-- **Ficha de producto**: ilustración que se repinta con el color elegido, versiones (RAM/almacenamiento), precio por versión y color, especificaciones y productos relacionados. En los celulares, galería de **fotos reales** (frente, reverso, laterales, bordes y colores) con fondo transparente que se adapta al tema claro/oscuro; se navega con flechas, miniaturas, teclado o deslizando en móvil.
+- **Ficha de producto**: ilustración que se repinta con el color elegido, versiones (RAM/almacenamiento), precio por versión y color, especificaciones y productos relacionados. En los celulares, galería de **fotos reales** (frente, reverso, laterales, bordes y colores) con fondo transparente que se adapta al tema claro/oscuro; se navega con flechas, miniaturas, teclado o deslizando en móvil, y al pasar el mouse sobre la foto se amplía con zoom en alta resolución (en móvil, tocando la foto).
 - **Comparador** de hasta 3 productos con gráfico de precios.
 - **Cotización**: lista con cantidades y total, y botón para copiar el resumen.
 - Búsqueda rápida (`Ctrl + K` o `/`), tema claro/oscuro y diseño responsive.

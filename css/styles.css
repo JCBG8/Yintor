@@ -557,3 +557,13 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
   .gallery__nav.prev { left: 8px; } .gallery__nav.next { right: 8px; }
   .gthumb { width: 88px; } .gthumb img { height: 60px; }
 }
+
+/* Zoom de la galería */
+.gallery__fig { cursor: zoom-in; }
+.gallery__fig img { transition: transform .28s var(--ease); will-change: transform; }
+.gallery__main.zoom .gallery__fig { cursor: crosshair; }
+.gallery__main.zoom .gallery__fig img { transform: scale(2.8); filter: none; transition: transform .28s var(--ease); }
+.gallery__main.zoom .gallery__cap, .gallery__main.zoom .gallery__nav { opacity: 0; pointer-events: none; }
+.gallery__cap, .gallery__nav { transition: opacity .2s, border-color .2s, color .2s; }
+.gallery__tip { font-weight: 600; color: var(--orange); }
+@media (max-width: 640px) { .gallery__main.zoom .gallery__fig img { transform: scale(2.4); } }

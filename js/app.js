@@ -452,7 +452,7 @@
       <div class="gallery" id="gallery" data-i="0" tabindex="0" aria-roledescription="carrusel" aria-label="Fotos reales de ${esc(p.name)}">
         <header class="gallery__head">
           <div><span class="kicker">Fotos reales</span><h2>Así se ve el ${esc(p.name)}</h2></div>
-          <p class="muted small">Frente, reverso, laterales y más ángulos. Imágenes oficiales del fabricante.</p>
+          <p class="muted small">Frente, reverso, laterales y más ángulos. <b class="gallery__tip">Pasa el mouse sobre la foto para ampliarla.</b></p>
         </header>
         <div class="gallery__main">
           <div class="gallery__glow" aria-hidden="true"></div>
@@ -475,7 +475,7 @@
     const pid = $('[data-detail]').dataset.detail, imgs = window.GALLERY[pid], name = byId[pid].name;
     const img = $('#galleryImg'), lbl = $('#galleryLbl'), cnt = $('#galleryCnt');
     imgs.slice(1).forEach(x => { const i = new Image(); i.src = x.src; }); // precarga
-    const show = (i) => {
+    let show = (i) => {
       i = (i + imgs.length) % imgs.length;
       g.dataset.i = i;
       img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
@@ -492,11 +492,45 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); show(+g.dataset.i + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); show(+g.dataset.i - 1); }
     });
+    /* Zoom: sigue al mouse (o al dedo) y carga la versión en alta resolución */
+    const main = $('.gallery__main', g), fig = $('.gallery__fig', g);
+    const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!hover) $('.gallery__tip', g).textContent = 'Toca la foto para ampliarla.';
+    const hiRes = () => {
+      const cur = imgs[+g.dataset.i];
+      if (!cur.zoom || img.dataset.hi === cur.zoom) return;
+      img.dataset.hi = cur.zoom;
+      const pre = new Image();
+      pre.onload = () => { if (imgs[+g.dataset.i] === cur) img.src = cur.zoom; };
+      pre.src = cur.zoom;
+    };
+    const aim = (x, y) => {
+      const r = fig.getBoundingClientRect();
+      const px = Math.min(1, Math.max(0, (x - r.left - img.offsetLeft) / img.offsetWidth));
+      const py = Math.min(1, Math.max(0, (y - r.top - img.offsetTop) / img.offsetHeight));
+      img.style.transformOrigin = `${(px * 100).toFixed(2)}% ${(py * 100).toFixed(2)}%`;
+    };
+    const zoomOn = (x, y) => { aim(x, y); hiRes(); main.classList.add('zoom'); };
+    const zoomOff = () => main.classList.remove('zoom');
+    if (hover) {
+      fig.addEventListener('mouseenter', (e) => zoomOn(e.clientX, e.clientY));
+      fig.addEventListener('mousemove', (e) => aim(e.clientX, e.clientY));
+      fig.addEventListener('mouseleave', zoomOff);
+    } else {
+      fig.addEventListener('click', (e) => main.classList.contains('zoom') ? zoomOff() : zoomOn(e.clientX, e.clientY));
+      fig.addEventListener('touchmove', (e) => {
+        if (!main.classList.contains('zoom')) return;
+        e.preventDefault(); aim(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+    }
+    const baseShow = show;
+    show = (i) => { zoomOff(); delete img.dataset.hi; baseShow(i); };
+
     let x0 = null; // deslizar en móvil
-    const fig = $('.gallery__main', g);
-    fig.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-    fig.addEventListener('touchend', (e) => {
-      if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    main.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    main.addEventListener('touchend', (e) => {
+      if (x0 === null || main.classList.contains('zoom')) return x0 = null;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
       if (Math.abs(dx) > 40) show(+g.dataset.i + (dx < 0 ? 1 : -1));
     });
   }
