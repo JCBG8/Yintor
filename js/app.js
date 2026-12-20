@@ -40,7 +40,7 @@
     const sv = $(`[data-save="${p.id}"]`);
     if (sv) { sv.hidden = !b; if (b) sv.innerHTML = savingText(v, c); }
   }
-  const savingText = (v, c) => `Precio base ${fmtCOP(baseOf(v))} (promedio del mercado) · <b>Ahorras ${fmtCOP(baseOf(v) - priceOf(v, c))}</b>`;
+  const savingText = (v, c) => `Precio base ${fmtCOP(baseOf(v))} · <b>Ahorras ${fmtCOP(baseOf(v) - priceOf(v, c))}</b>`;
 
   const filters = { q: '', brands: new Set(), cats: new Set(), net: 'all', max: null, sort: 'relevancia' };
 
@@ -548,7 +548,7 @@
             ? `<div><dt>Promedio del mercado</dt><dd>${fmtCOP(m.avg)}</dd></div>
                <div class="pstudy__final"><dt>Precio Yintor</dt><dd>${fmtCOP(v.yintor)}</dd></div>
                <p class="muted small">Yintor ya está en el precio del mercado, por eso no se aplica descuento adicional.</p>`
-            : `<div><dt>Precio base (promedio del mercado)</dt><dd><s>${fmtCOP(v.base)}</s></dd></div>
+            : `<div><dt>Precio base</dt><dd><s>${fmtCOP(v.base)}</s></dd></div>
                <div class="pstudy__disc"><dt>Descuento Yintor</dt><dd>−${fmtCOP(v.base - v.price)} <em>-${discOf(v)}%</em></dd></div>
                <div class="pstudy__final"><dt>Precio a pagar</dt><dd>${fmtCOP(v.price)}</dd></div>
                ${cp.map(([c, pr]) => `<p class="muted small">Color ${esc(COLORS[c].name)}: ${fmtCOP(pr)} (-${discOf(v, c)}%).</p>`).join('')}`}
