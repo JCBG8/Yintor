@@ -151,7 +151,7 @@ const PRODUCTS = [
 
   /* ---------------- MOTOROLA ---------------- */
   { id: 'edge-70-fusion', name: 'Motorola Edge 70 Fusion', brand: 'motorola', category: 'celulares', device: 'phone', style: 'moto', network: '5G', featured: true,
-    blurb: 'Pantalla curva de 144 Hz, batería de 7.000 mAh, IP69 y acabados Pantone con textura inspirada en nylon y lino.',
+    blurb: 'Pantalla curva de 144 Hz, batería de 5.200 mAh, IP69 y acabados Pantone con textura inspirada en nylon y lino.',
     variants: [
       { label: '12 + 256 GB', ram: 12, storage: 256, price: 1399900, colors: ['orientBlue', 'sportGreen', 'blueSurf', 'countryAir', 'silhouette'] },
       { label: '8 + 256 GB',  ram: 8,  storage: 256, price: 1299900, colors: ['orientBlue', 'sportGreen', 'blueSurf', 'countryAir', 'silhouette'] },

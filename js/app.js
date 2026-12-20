@@ -478,11 +478,42 @@
         </div>
       </div>
       ${photoGallery(p)}
+      ${productInfo(p)}
     </section>
     <section class="wrap section">
       <header class="sec-head"><span class="kicker">También te puede interesar</span><h2>Productos relacionados</h2></header>
       <div class="grid">${related.map(card).join('')}</div>
     </section>`;
+  }
+
+  /* ---- Información del producto (ficha técnica, fuentes oficiales en js/specs.js) ---- */
+  function productInfo(p) {
+    const sp = (window.SPECS || {})[p.id];
+    const uniq = (a) => [...new Set(a)];
+    const ram = uniq(p.variants.filter(v => v.ram).map(v => v.ram + ' GB')).join(' / ');
+    const sto = uniq(p.variants.filter(v => v.storage).map(v => v.storage >= 1024 ? v.storage / 1024 + ' TB' : v.storage + ' GB')).join(' / ');
+    const colors = allColors(p).map(c => COLORS[c].name).join(', ');
+    const maker = (p.brand === 'poco' || p.brand === 'xiaomi') ? 'Xiaomi' : BRANDS[p.brand].name;
+    const groups = {};
+    Object.entries(sp ? sp.g : {}).forEach(([k, rows]) => { groups[k] = rows.slice(); });
+    const add = (g, rows, front) => { groups[g] = front ? [...rows, ...(groups[g] || [])] : [...(groups[g] || []), ...rows]; };
+    const mem = p.category === 'laptops' ? [ram && ['Memoria unificada', ram], sto && ['Almacenamiento SSD', sto]]
+      : [ram && ['Memoria RAM instalada', ram], sto && ['Capacidad de almacenamiento', sto]];
+    add('Detalles adicionales', [...mem, ['Colores disponibles', colors]].filter(Boolean), true);
+    add('Detalles del producto', [['Marca', BRANDS[p.brand].name], ['Fabricante', maker]], true);
+    if (!sp) add('Detalles del producto', [['Nota', 'El fabricante no publica una ficha técnica para este modelo. Consulta los detalles al cotizar.']]);
+    const order = ['Detalles adicionales', 'Detalles del producto', 'Pantalla', 'Conectividad', 'Cámara', 'Batería', 'Energía'];
+    const keys = Object.keys(groups).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    return `
+      <section class="pinfo" aria-labelledby="pinfoTitle">
+        <header class="pinfo__head"><div><span class="kicker">Ficha técnica</span><h2 id="pinfoTitle">Información del producto</h2></div>
+          <p class="muted small">Datos del fabricante y de tiendas confiables. Memoria, almacenamiento y colores corresponden a las versiones que vende Yintor.</p></header>
+        <div class="pinfo__cols">
+          ${keys.map(k => `<details class="pinfo__grp" open><summary>${esc(k)}<i aria-hidden="true"></i></summary>
+            <dl>${groups[k].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></details>`).join('')}
+        </div>
+        ${sp && sp.src.length ? `<p class="pinfo__src muted small">Fuentes: ${sp.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(' · ')}</p>` : ''}
+      </section>`;
   }
 
   /* ---- Galería de fotos reales ---- */
