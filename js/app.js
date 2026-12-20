@@ -520,9 +520,9 @@
     const imgs = (window.GALLERY || {})[p.id];
     if (!imgs || !imgs.length) return '';
     return `
-      <div class="gallery" id="gallery" data-i="0" tabindex="0" aria-roledescription="carrusel" aria-label="Fotos reales de ${esc(p.name)}">
+      <div class="gallery" id="gallery" data-i="0" tabindex="0" aria-roledescription="carrusel" aria-label="Previsualización de ${esc(p.name)}">
         <header class="gallery__head">
-          <div><span class="kicker">Fotos reales</span><h2>Así se ve: ${esc(p.name)}</h2></div>
+          <div><span class="kicker">Previsualización del producto</span><h2>Así se ve: ${esc(p.name)}</h2></div>
           <p class="muted small">Distintos ángulos y detalles. <b class="gallery__tip">Pasa el mouse sobre la foto para ampliarla.</b></p>
         </header>
         <div class="gallery__main">
