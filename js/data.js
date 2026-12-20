@@ -217,6 +217,10 @@ const PRODUCTS = [
 const priceOf = (variant, colorKey) =>
   (variant.colorPrice && variant.colorPrice[colorKey]) || variant.price;
 
+/* Precio base (promedio del mercado) de una versión, si tiene descuento — ver js/pricing.js */
+const baseOf = (variant) => variant.base || 0;
+const discOf = (variant, colorKey) => { const b = baseOf(variant); return b ? Math.round((1 - priceOf(variant, colorKey) / b) * 100) : 0; };
+
 const minPrice = (p) => Math.min(...p.variants.flatMap(v => v.colors.map(c => priceOf(v, c))));
 const maxPrice = (p) => Math.max(...p.variants.flatMap(v => v.colors.map(c => priceOf(v, c))));
 const allColors = (p) => [...new Set(p.variants.flatMap(v => v.colors))];

@@ -28,6 +28,19 @@
     return sel[p.id];
   };
   const currentPrice = (p) => { const s = getSel(p); return priceOf(p.variants[s.vi], s.color); };
+  const currentVar = (p) => { const s = getSel(p); return [p.variants[s.vi], s.color]; };
+  /* Precio base tachado + % de descuento (se actualiza al cambiar versión o color) */
+  function oldPrice(p) {
+    const [v, c] = currentVar(p), b = baseOf(v);
+    return `<span class="price__old" data-old="${p.id}"${b ? '' : ' hidden'}><s>${b ? fmtCOP(b) : ''}</s><em>${b ? '-' + discOf(v, c) + '%' : ''}</em></span>`;
+  }
+  function refreshOld(p) {
+    const [v, c] = currentVar(p), b = baseOf(v);
+    $$(`[data-old="${p.id}"]`).forEach(el => { el.hidden = !b; if (b) { el.querySelector('s').textContent = fmtCOP(b); el.querySelector('em').textContent = '-' + discOf(v, c) + '%'; } });
+    const sv = $(`[data-save="${p.id}"]`);
+    if (sv) { sv.hidden = !b; if (b) sv.innerHTML = savingText(v, c); }
+  }
+  const savingText = (v, c) => `Precio base ${fmtCOP(baseOf(v))} (promedio del mercado) · <b>Ahorras ${fmtCOP(baseOf(v) - priceOf(v, c))}</b>`;
 
   const filters = { q: '', brands: new Set(), cats: new Set(), net: 'all', max: null, sort: 'relevancia' };
 
@@ -125,7 +138,7 @@
           <span class="muted small card__color">${COLORS[s.color].name}</span>
         </div>
         <div class="card__foot">
-          <div class="price">${many ? '<small>Precio</small>' : '<small>Precio</small>'}<strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong></div>
+          <div class="price">${oldPrice(p)}<strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong></div>
           <div class="card__actions">
             <button class="icon-btn sm ${compare.includes(p.id) ? 'on' : ''}" data-action="compare" data-pid="${p.id}" title="Comparar" aria-label="Comparar ${esc(p.name)}">${ICONS.compare}</button>
             <button class="btn btn--primary sm" data-action="add" data-pid="${p.id}">${ICONS.bag}<span>Cotizar</span></button>
@@ -158,6 +171,7 @@
       $('#specStorage') && ($('#specStorage').textContent = p.variants[s.vi].label);
     }
     $$(`[data-price="${pid}"]`).forEach(el => animateNumber(el, currentPrice(p)));
+    refreshOld(p);
   }
 
   /* ---------------- Vistas ---------------- */
@@ -459,7 +473,8 @@
           <div class="card__meta"><span class="brandtag">${BRANDS[p.brand].name}</span>${p.network ? `<span class="pill">${p.network}</span>` : ''}${p.sim ? `<span class="pill">${esc(p.sim)}</span>` : ''}</div>
           <h1>${esc(p.name)}</h1>
           <p class="lead">${esc(p.blurb)}</p>
-          <div class="price big"><small>Precio</small><strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong>
+          <div class="price big"><small>Precio Yintor</small>${oldPrice(p)}<strong data-price="${p.id}" data-value="${currentPrice(p)}">${fmtCOP(currentPrice(p))}</strong>
+            <span class="price__save small" data-save="${p.id}"${baseOf(currentVar(p)[0]) ? '' : ' hidden'}>${baseOf(currentVar(p)[0]) ? savingText(...currentVar(p)) : ''}</span>
             <span class="muted small">${PAYMENT}</span></div>
           <div class="field"><label>${p.variants.length > 1 ? 'Elige la capacidad' : 'Versión'}</label><div id="detailVariants">${variantBtns(p, true)}</div></div>
           <div class="field"><label>Elige el color</label><div id="detailSwatches">${swatches(p, 'lg')}</div>
@@ -479,6 +494,7 @@
       </div>
       ${photoGallery(p)}
       ${productInfo(p)}
+      ${priceStudy(p)}
     </section>
     <section class="wrap section">
       <header class="sec-head"><span class="kicker">También te puede interesar</span><h2>Productos relacionados</h2></header>
@@ -512,6 +528,39 @@
           ${keys.map(k => `<details class="pinfo__grp" open><summary>${esc(k)}<i aria-hidden="true"></i></summary>
             <dl>${groups[k].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></details>`).join('')}
         </div>
+      </section>`;
+  }
+
+  /* ---- Cotización de precios: estudio de mercado (js/pricing.js) ---- */
+  function priceStudy(p) {
+    const PR = window.PRICING || {};
+    const rows = p.variants.filter(v => v.market);
+    const note = (PR.NOTE || {})[p.id];
+    if (!rows.length && !note) return '';
+    const block = (v) => {
+      const m = v.market, many = p.variants.length > 1;
+      const cp = v.colorPrice ? Object.entries(v.colorPrice) : [];
+      return `<article class="pstudy__card">
+        ${many ? `<h3>${esc(v.label)}</h3>` : ''}
+        <ul class="pstudy__src">${m.sources.map(([n, pr]) => `<li><span>${esc(n)}</span><b>${fmtCOP(pr)}</b></li>`).join('')}</ul>
+        <dl class="pstudy__calc">
+          ${m.below
+            ? `<div><dt>Promedio del mercado</dt><dd>${fmtCOP(m.avg)}</dd></div>
+               <div class="pstudy__final"><dt>Precio Yintor</dt><dd>${fmtCOP(v.yintor)}</dd></div>
+               <p class="muted small">Yintor ya está en el precio del mercado, por eso no se aplica descuento adicional.</p>`
+            : `<div><dt>Precio base (promedio del mercado)</dt><dd><s>${fmtCOP(v.base)}</s></dd></div>
+               <div class="pstudy__disc"><dt>Descuento Yintor</dt><dd>−${fmtCOP(v.base - v.price)} <em>-${discOf(v)}%</em></dd></div>
+               <div class="pstudy__final"><dt>Precio a pagar</dt><dd>${fmtCOP(v.price)}</dd></div>
+               ${cp.map(([c, pr]) => `<p class="muted small">Color ${esc(COLORS[c].name)}: ${fmtCOP(pr)} (-${discOf(v, c)}%).</p>`).join('')}`}
+        </dl>
+      </article>`;
+    };
+    return `
+      <section class="pstudy" aria-labelledby="pstudyTitle">
+        <header class="pinfo__head"><div><span class="kicker">Cotización de precios</span><h2 id="pstudyTitle">Compara y ahorra</h2></div>
+          <p class="muted small">Consultamos el precio de este mismo equipo nuevo en tiendas colombianas (diciembre de 2026). El precio base es el promedio, y en Yintor te descontamos la mitad de la diferencia con nuestro precio.</p></header>
+        ${rows.length ? `<div class="pstudy__grid">${rows.map(block).join('')}</div>` : ''}
+        ${note ? `<p class="pstudy__note muted small">${esc(note)}</p>` : ''}
       </section>`;
   }
 
@@ -799,6 +848,7 @@
   /* ---- Cotización ---- */
   function viewQuote() {
     const total = quote.reduce((a, i) => a + priceOf(byId[i.pid].variants[i.vi], i.color) * i.qty, 0);
+    const saved = quote.reduce((a, i) => { const v = byId[i.pid].variants[i.vi]; return a + (baseOf(v) ? (baseOf(v) - priceOf(v, i.color)) * i.qty : 0); }, 0);
     return `
     <section class="page-head"><div class="wrap"><span class="kicker">Mi cotización</span><h1>Tu lista de <span class="hl">productos</span></h1>
       <p class="muted">Arma tu pedido, ajusta cantidades y copia el resumen para enviarlo a un asesor de Yintor.</p></div></section>
@@ -820,6 +870,7 @@
       <aside class="quote__sum">
         <h3>Resumen</h3>
         <div class="sumrow"><span>Productos</span><b>${quote.reduce((a, i) => a + i.qty, 0)}</b></div>
+        ${saved ? `<div class="sumrow save"><span>Ahorras frente al precio base</span><b>${fmtCOP(saved)}</b></div>` : ''}
         <div class="sumrow total"><span>Total</span><b>${fmtCOP(total)}</b></div>
         <p class="muted small">Pago por ${PAYMENT.toLowerCase()}. Precios sujetos a disponibilidad.</p>
         <button class="btn btn--primary full lg" id="copyQuote">${ICONS.copy}<span>Copiar resumen</span></button>
