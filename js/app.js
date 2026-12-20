@@ -662,7 +662,7 @@
           return `<a class="brandcard reveal" href="#/catalogo?marca=${k}">
             <div class="brandcard__logo brandlogo--${k}"><img src="assets/brands/${k}.svg" alt="Logo de ${b.name}" loading="lazy" decoding="async"/></div>
             <div class="brandcard__head"><div><h3>${b.name}</h3><span class="muted small">${b.tagline}</span></div><b class="brandcard__n">${list.length}</b></div>
-            <div class="brandcard__media">${deviceSVG(hero, getSel(hero).color)}</div>
+            ${brandRotor(list, hero)}
             <div class="stack" title="Productos por categoría">
               ${catKeys.map(c => { const n = list.filter(p => p.category === c).length; return n ? `<i style="flex:${n};background:${catColor[c]}" title="${CATEGORIES[c].name}: ${n}"></i>` : ''; }).join('')}
             </div>
@@ -671,6 +671,33 @@
         }).join('')}
       </div>
     </section>`;
+  }
+
+  /* Marcas: los celulares de la marca en pose, rotando solos cada 8 s (sin controles ni pausa) */
+  const BRAND_DUR = 8000;
+  function brandRotor(list, hero) {
+    const S3 = window.SPIN3D || {};
+    const phones = list.filter(p => p.device === 'phone' && S3[p.id] && S3[p.id][getSel(p).color]);
+    if (!phones.length) return `<div class="brandcard__media">${deviceSVG(hero, getSel(hero).color)}</div>`;
+    return `<div class="brandcard__media brandrot" aria-hidden="true">
+      ${phones.map((p, i) => `<div class="brandrot__slide${i ? '' : ' on'}">${cardArt(p, getSel(p).color)}<span class="brandrot__name">${esc(p.name)}</span></div>`).join('')}
+      ${phones.length > 1 ? `<i class="brandrot__bar"></i>` : ''}</div>`;
+  }
+  let brandTimer = 0;
+  function bindBrands() {
+    clearInterval(brandTimer); brandTimer = 0;
+    const rots = $$('.brandrot'); if (!rots.length) return;
+    const restartBars = () => rots.forEach(r => { const b = r.querySelector('.brandrot__bar'); if (b) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } });
+    restartBars();
+    brandTimer = setInterval(() => {
+      if (!document.body.contains(rots[0])) { clearInterval(brandTimer); brandTimer = 0; return; }
+      rots.forEach(r => {
+        const sl = r.querySelectorAll('.brandrot__slide'); if (sl.length < 2) return;
+        const i = [...sl].findIndex(x => x.classList.contains('on'));
+        sl[i].classList.remove('on'); sl[(i + 1) % sl.length].classList.add('on');
+      });
+      restartBars();
+    }, BRAND_DUR);
   }
 
   /* ---- Comparar ---- */
@@ -853,7 +880,7 @@
     $$('#navLinks a').forEach(a => a.classList.toggle('active', a.dataset.route === route || (route === 'producto' && a.dataset.route === 'catalogo')));
     closeMenu();
     if (keepScroll) scrollTo(0, y); else scrollTo({ top: 0 });
-    bindShowcase(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
+    bindShowcase(); bindBrands(); bindCatalog(); bindProduct(); bindCompare(); bindQuote();
     reveal(); counters();
   }
 
