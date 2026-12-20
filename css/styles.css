@@ -701,7 +701,5 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .pinfo__grp dl div:first-child { border-top: 0; }
 .pinfo__grp dt { font-weight: 700; font-size: .9rem; }
 .pinfo__grp dd { margin: 0; color: var(--muted); font-size: .9rem; }
-.pinfo__src { margin-top: 4px; }
-.pinfo__src a { color: var(--orange); text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 860px) { .pinfo__cols { columns: 1; } }
 @media (max-width: 460px) { .pinfo__grp dl div { grid-template-columns: 1fr; gap: 2px; } }

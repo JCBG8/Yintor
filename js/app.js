@@ -512,7 +512,6 @@
           ${keys.map(k => `<details class="pinfo__grp" open><summary>${esc(k)}<i aria-hidden="true"></i></summary>
             <dl>${groups[k].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></details>`).join('')}
         </div>
-        ${sp && sp.src.length ? `<p class="pinfo__src muted small">Fuentes: ${sp.src.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join(' · ')}</p>` : ''}
       </section>`;
   }
 
