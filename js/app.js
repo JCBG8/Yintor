@@ -96,6 +96,13 @@
   /* Imagen de la tarjeta: foto oficial del color elegido; si no hay, la ilustración */
   const CARD_PHOTO = { 'macbook-pro-m4-pro': 1, 'macbook-air-m5': 1 }; // portátiles: vista abierta
   function cardArt(p, c) {
+    const m = p.device === 'phone' && ((window.SPIN3D || {})[p.id] || {})[c];
+    if (m && !m.lap) { // pose: reverso inclinado detrás y frente delante, con las fotos reales
+      const d = Math.round(m.d * .7);
+      return `<div class="pose" style="--a:${m.a}" role="img" aria-label="${esc(p.name)} ${COLORS[c].name}, reverso y frente">
+          <div class="pose__ph pose__ph--back">${p3Model(m, 4, d)}</div>
+          <div class="pose__ph pose__ph--front">${p3Model(m, 4, d)}</div></div>`;
+    }
     const ph = ((window.COLOR_PHOTOS || {})[p.id] || {})[c];
     if (!ph) return deviceSVG(p, c);
     const x = ph[Math.min(CARD_PHOTO[p.id] || 0, ph.length - 1)];
@@ -233,8 +240,12 @@
           <div class="lap3__bottom"></div><img class="lap3__front" src="${m.e}" alt=""/><i class="lap3__back"></i><i class="lap3__side l"></i><i class="lap3__side r"></i></div>`;
     if (!m) return `<div class="spin3d__face">${deviceSVG(p, c)}</div>
           <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, c)}</div>`;
-    const n = 7, layers = Array.from({ length: n }, (_, k) => `<img class="p3__layer" src="${m.b}" alt="" style="--z:${(-m.d / 2 + 1 + k * (m.d - 2) / (n - 1)).toFixed(2)}px"/>`).join('');
-    return `<div class="p3" style="--a:${m.a};--d:${m.d}px" role="img" aria-label="${esc(p.name)} en 3D">
+    return p3Model(m, 7, m.d, `${esc(p.name)} en 3D`);
+  }
+  /* Celular con grosor: cara de frente, cara de reverso y capas intermedias (fotos reales) */
+  function p3Model(m, n, d, label) {
+    const layers = Array.from({ length: n }, (_, k) => `<img class="p3__layer" src="${m.b}" alt="" style="--z:${(-d / 2 + 1 + k * (d - 2) / (n - 1)).toFixed(2)}px"/>`).join('');
+    return `<div class="p3" style="--a:${m.a};--d:${d}px"${label ? ` role="img" aria-label="${label}"` : ' aria-hidden="true"'}>
           <img class="p3__face p3__back" src="${m.b}" alt="" decoding="async"/>${layers}
           <img class="p3__face p3__front" src="${m.f}" alt="" decoding="async"/></div>`;
   }
