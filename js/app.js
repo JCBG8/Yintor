@@ -925,7 +925,6 @@
               <path d="M29.6 34.2 A13 13 0 0 1 46.4 34.2 M23.2 26.5 A23 23 0 0 1 52.8 26.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
               <circle cx="38" cy="44" r="6.5" fill="currentColor"/>
             </svg>
-            <span class="policy__word" aria-hidden="true">YINTOR</span>
             <p>“Nuestro compromiso es simple: que cada persona que compra en Yintor se sienta segura, bien informada y respaldada.”</p>
             <footer>— Equipo Yintor</footer>
           </blockquote>

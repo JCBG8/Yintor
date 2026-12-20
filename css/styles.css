@@ -740,12 +740,9 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .policy__promise > p, .policy__promise > footer { position: relative; z-index: 1; text-shadow: 0 1px 12px rgba(150, 50, 0, .25); }
 .policy__mark { position: absolute; z-index: 0; right: -6%; top: 50%; height: 135%; width: auto; transform: translateY(-50%) rotate(-8deg);
   color: #fff; opacity: .16; pointer-events: none; filter: drop-shadow(0 0 30px rgba(255, 255, 255, .25)); }
-.policy__word { position: absolute; z-index: 0; left: 22px; bottom: -.22em; font: 800 clamp(3.4rem, 7vw, 5.6rem)/1 'Space Grotesk', Inter, Arial, sans-serif;
-  letter-spacing: .04em; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .22); pointer-events: none; user-select: none; }
-@media (max-width: 560px) { .policy__promise { padding-bottom: 68px; } .policy__mark { height: 115%; right: -14%; } .policy__word { font-size: 3rem; } }
+@media (max-width: 560px) { .policy__mark { height: 115%; right: -14%; } }
 /* Cuadro de compromiso en negro, con el logo en marca de agua naranja */
 .policy__promise { background: radial-gradient(90% 120% at 100% 50%, rgba(255, 122, 0, .16), transparent 60%), #0a0a0c; border: 1px solid rgba(255, 122, 0, .45); }
 .policy__promise > p, .policy__promise > footer { text-shadow: none; }
 .policy__promise footer { color: var(--orange); opacity: 1; }
 .policy__mark { color: var(--orange); opacity: .2; filter: none; }
-.policy__word { -webkit-text-stroke: 1.5px rgba(255, 122, 0, .3); }
