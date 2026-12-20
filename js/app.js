@@ -167,7 +167,9 @@
   function viewHome() {
     const featured = PRODUCTS.filter(p => p.featured);
     const totalColors = PRODUCTS.reduce((a, p) => a + allColors(p).length, 0);
-    const minAll = Math.min(...PRODUCTS.map(minPrice));
+    const phonesAll = PRODUCTS.filter(p => p.category === 'celulares');
+    const cheapPhone = phonesAll.reduce((a, b) => minPrice(b) < minPrice(a) ? b : a);
+    const topProd = PRODUCTS.reduce((a, b) => maxPrice(b) > maxPrice(a) ? b : a);
     return `
     <section class="hero">
       <div class="hero__bg" aria-hidden="true"></div>
@@ -203,7 +205,10 @@
       <div class="stat reveal"><strong data-count="${PRODUCTS.length}">0</strong><span>productos</span></div>
       <div class="stat reveal"><strong data-count="${Object.keys(BRANDS).length}">0</strong><span>marcas</span></div>
       <div class="stat reveal"><strong data-count="${totalColors}">0</strong><span>variantes de color</span></div>
-      <div class="stat reveal"><strong>${fmtCOP(minAll)}</strong><span>precio desde</span></div>
+      <div class="stat stat--range reveal">
+        <div><small>Desde</small><strong>${fmtCOP(minPrice(cheapPhone))}</strong><span>${esc(cheapPhone.name)}</span></div>
+        <div><small>Hasta</small><strong>${fmtCOP(maxPrice(topProd))}</strong><span>${esc(topProd.name)}</span></div>
+      </div>
     </section>
 
     <section class="wrap section">

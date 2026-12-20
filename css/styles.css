@@ -671,3 +671,15 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .brandrot__name { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font-size: .82rem; font-weight: 700; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .brandrot__slide { transition: none; } }
 .brandrot__slide .pose { width: min(100%, 330px); margin: 0 auto; }
+
+/* Inicio: rango de precios (celular más barato → producto más caro) */
+.stat--range { flex-direction: row; gap: 18px; justify-content: space-between; }
+.stat--range > div { display: flex; flex-direction: column; min-width: 0; }
+.stat--range small { color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.stat--range strong { font-size: 1.35rem; white-space: nowrap; }
+.stat--range span { font-size: .8rem; }
+.stats { grid-template-columns: 1fr 1fr 1fr 1.9fr; }
+.stat--range { justify-content: flex-start; gap: 32px; }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } .stat--range { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .stat { padding: 18px 14px; } .stat strong { font-size: 1.5rem; } }
+@media (max-width: 420px) { .stat--range strong { font-size: 1.15rem; } .stat--range { gap: 18px; } }
