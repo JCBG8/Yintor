@@ -920,6 +920,12 @@
             <p class="muted small">Si compras a distancia, tienes además el derecho de retracto que establece la ley colombiana, siempre que el producto se devuelva en las mismas condiciones en que lo recibiste.</p>
           </div>
           <blockquote class="policy__promise">
+            <svg class="policy__mark" viewBox="0 0 76 112" aria-hidden="true" focusable="false">
+              <path d="M6 30 L38 64 L70 30 M38 64 V104" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M29.6 34.2 A13 13 0 0 1 46.4 34.2 M23.2 26.5 A23 23 0 0 1 52.8 26.5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="38" cy="44" r="6.5" fill="currentColor"/>
+            </svg>
+            <span class="policy__word" aria-hidden="true">YINTOR</span>
             <p>“Nuestro compromiso es simple: que cada persona que compra en Yintor se sienta segura, bien informada y respaldada.”</p>
             <footer>— Equipo Yintor</footer>
           </blockquote>

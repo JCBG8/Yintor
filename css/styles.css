@@ -735,3 +735,11 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .policy__promise footer { font-weight: 600; opacity: .9; }
 @media (max-width: 900px) { .policy__grid { grid-template-columns: 1fr 1fr; } .policy__foot { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .policy__grid { grid-template-columns: 1fr; } .policy__hero { flex-direction: column; } .policy__badge { width: 60px; height: 60px; } }
+/* Marca de agua del logo en el cuadro de compromiso */
+.policy__promise { position: relative; overflow: hidden; isolation: isolate; }
+.policy__promise > p, .policy__promise > footer { position: relative; z-index: 1; text-shadow: 0 1px 12px rgba(150, 50, 0, .25); }
+.policy__mark { position: absolute; z-index: 0; right: -6%; top: 50%; height: 135%; width: auto; transform: translateY(-50%) rotate(-8deg);
+  color: #fff; opacity: .16; pointer-events: none; filter: drop-shadow(0 0 30px rgba(255, 255, 255, .25)); }
+.policy__word { position: absolute; z-index: 0; left: 22px; bottom: -.22em; font: 800 clamp(3.4rem, 7vw, 5.6rem)/1 'Space Grotesk', Inter, Arial, sans-serif;
+  letter-spacing: .04em; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .22); pointer-events: none; user-select: none; }
+@media (max-width: 560px) { .policy__promise { padding-bottom: 68px; } .policy__mark { height: 115%; right: -14%; } .policy__word { font-size: 3rem; } }
