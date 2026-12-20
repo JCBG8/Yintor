@@ -494,7 +494,6 @@
       </div>
       ${photoGallery(p)}
       ${productInfo(p)}
-      ${priceStudy(p)}
     </section>
     <section class="wrap section">
       <header class="sec-head"><span class="kicker">También te puede interesar</span><h2>Productos relacionados</h2></header>
@@ -528,39 +527,6 @@
           ${keys.map(k => `<details class="pinfo__grp" open><summary>${esc(k)}<i aria-hidden="true"></i></summary>
             <dl>${groups[k].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></details>`).join('')}
         </div>
-      </section>`;
-  }
-
-  /* ---- Cotización de precios: estudio de mercado (js/pricing.js) ---- */
-  function priceStudy(p) {
-    const PR = window.PRICING || {};
-    const rows = p.variants.filter(v => v.market);
-    const note = (PR.NOTE || {})[p.id];
-    if (!rows.length && !note) return '';
-    const block = (v) => {
-      const m = v.market, many = p.variants.length > 1;
-      const cp = v.colorPrice ? Object.entries(v.colorPrice) : [];
-      return `<article class="pstudy__card">
-        ${many ? `<h3>${esc(v.label)}</h3>` : ''}
-        <ul class="pstudy__src">${m.sources.map(([n, pr]) => `<li><span>${esc(n)}</span><b>${fmtCOP(pr)}</b></li>`).join('')}</ul>
-        <dl class="pstudy__calc">
-          ${m.below
-            ? `<div><dt>Promedio del mercado</dt><dd>${fmtCOP(m.avg)}</dd></div>
-               <div class="pstudy__final"><dt>Precio Yintor</dt><dd>${fmtCOP(v.yintor)}</dd></div>
-               <p class="muted small">Este producto no tiene descuento sobre el precio Yintor.</p>`
-            : `<div><dt>Precio base</dt><dd><s>${fmtCOP(v.base)}</s></dd></div>
-               <div class="pstudy__disc"><dt>Descuento Yintor</dt><dd>−${fmtCOP(v.base - v.price)} <em>-${discOf(v)}%</em></dd></div>
-               <div class="pstudy__final"><dt>Precio a pagar</dt><dd>${fmtCOP(v.price)}</dd></div>
-               ${cp.map(([c, pr]) => `<p class="muted small">Color ${esc(COLORS[c].name)}: ${fmtCOP(pr)} (-${discOf(v, c)}%).</p>`).join('')}`}
-        </dl>
-      </article>`;
-    };
-    return `
-      <section class="pstudy" aria-labelledby="pstudyTitle">
-        <header class="pinfo__head"><div><span class="kicker">Cotización de precios</span><h2 id="pstudyTitle">Compara y ahorra</h2></div>
-          <p class="muted small">Consultamos el precio de este mismo equipo nuevo en tiendas colombianas (diciembre de 2026). El precio base es el promedio, y en Yintor te descontamos la mitad de la diferencia con nuestro precio.</p></header>
-        ${rows.length ? `<div class="pstudy__grid">${rows.map(block).join('')}</div>` : ''}
-        ${note ? `<p class="pstudy__note muted small">${esc(note)}</p>` : ''}
       </section>`;
   }
 

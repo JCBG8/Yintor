@@ -758,23 +758,3 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .price__save[hidden] { display: none; }
 .sumrow.save b { color: var(--orange); }
 
-/* Cotización de precios (estudio de mercado) */
-.pstudy { margin-top: 48px; }
-.pstudy__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
-.pstudy__card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 20px 22px; }
-.pstudy__card h3 { font-size: 1.08rem; margin-bottom: 12px; }
-.pstudy__src { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
-.pstudy__src li { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; padding-bottom: 8px; border-bottom: 1px dashed var(--line-2); }
-.pstudy__src li span { color: var(--muted); }
-.pstudy__src b { font-variant-numeric: tabular-nums; }
-.pstudy__calc { margin: 0; display: grid; gap: 6px; }
-.pstudy__calc > div { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
-.pstudy__calc dt { font-weight: 600; }
-.pstudy__calc dd { margin: 0; font-variant-numeric: tabular-nums; }
-.pstudy__disc dd { color: var(--orange); font-weight: 700; }
-.pstudy__disc em { font-style: normal; font-size: .75rem; color: #fff; background: var(--orange); padding: 1px 7px; border-radius: 999px; margin-left: 6px; }
-.pstudy__final { margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: var(--orange-soft); border: 1px solid rgba(255, 122, 0, .35); }
-.pstudy__final dt, .pstudy__final dd { font-weight: 800; font-size: 1.05rem; }
-.pstudy__final dd { color: var(--orange); }
-.pstudy__calc p { margin: 4px 0 0; }
-.pstudy__note { margin-top: 14px; padding: 12px 16px; border-left: 3px solid var(--orange); background: var(--surface); border-radius: 8px; }
