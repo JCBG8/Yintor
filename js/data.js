@@ -136,7 +136,7 @@ const PRODUCTS = [
     variants: [ { label: 'Único', price: 89900, colors: ['negro', 'blanco'] } ] },
   { id: 'headphones-basic', name: 'HeadPhones Basic', brand: 'xiaomi', category: 'audio', device: 'headphones', ref: true,
     blurb: 'Audífonos básicos, cómodos y económicos.',
-    variants: [ { label: 'Único', price: 29900, colors: ['negro', 'blanco'] } ] },
+    variants: [ { label: 'Único', price: 34900, colors: ['negro', 'blanco'] } ] },
 
   /* ---------------- POCO ---------------- */
   { id: 'poco-x8-pro', name: 'POCO X8 Pro', brand: 'poco', category: 'celulares', device: 'phone', style: 'pocoX8', network: '5G', featured: true,
@@ -163,10 +163,10 @@ const PRODUCTS = [
   /* ---------------- SAMSUNG ---------------- */
   { id: 'galaxy-s24-plus', name: 'Galaxy S24+', brand: 'samsung', category: 'celulares', device: 'phone', style: 'samsung', network: '5G', featured: true,
     blurb: 'Flagship Galaxy con Galaxy AI, pantalla QHD+ y tres cámaras traseras alineadas.',
-    variants: [ { label: '12 + 256 GB', ram: 12, storage: 256, price: 1999900, colors: ['onyx', 'marbleGrey', 'cobaltViolet', 'amberYellow'] } ] },
+    variants: [ { label: '12 + 256 GB', ram: 12, storage: 256, price: 2199900, colors: ['onyx', 'marbleGrey', 'cobaltViolet', 'amberYellow'] } ] },
   { id: 'cargador-samsung-45w', name: 'Cargador Samsung 45W', brand: 'samsung', category: 'accesorios', device: 'charger', watts: 45,
     blurb: 'Carga súper rápida 45W para equipos Galaxy compatibles.',
-    variants: [ { label: '45W', price: 170000, colors: ['blanco', 'negro'] } ] },
+    variants: [ { label: '45W', price: 185000, colors: ['blanco', 'negro'] } ] },
   { id: 'cubo-samsung-25w', name: 'Cubo de carga Samsung 25W', brand: 'samsung', category: 'accesorios', device: 'charger', watts: 25,
     blurb: 'Cubo de carga rápida 25W, compacto y seguro.',
     variants: [ { label: '25W', price: 60000, colors: ['blanco', 'negro'] } ] },
@@ -192,7 +192,7 @@ const PRODUCTS = [
     variants: [ { label: '128 GB', storage: 128, price: 2299900, colors: ['ip15Negro', 'ip15Azul', 'ip15Verde', 'ip15Amarillo', 'ip15Rosa'] } ] },
   { id: 'macbook-pro-m4-pro', name: 'MacBook Pro 16" M4 Pro', brand: 'apple', category: 'laptops', device: 'laptop', featured: true,
     blurb: 'Chip M4 Pro, 24 GB de memoria unificada y pantalla Liquid Retina XDR de 16 pulgadas.',
-    variants: [ { label: '24 + 512 GB', ram: 24, storage: 512, price: 8999900, colors: ['spaceBlack', 'macPlata'] } ] },
+    variants: [ { label: '24 + 512 GB', ram: 24, storage: 512, price: 9299900, colors: ['spaceBlack', 'macPlata'] } ] },
   { id: 'macbook-air-m5', name: 'MacBook Air 13" M5', brand: 'apple', category: 'laptops', device: 'laptop',
     blurb: 'Delgada, silenciosa y potente con el chip M5 y 16 GB de memoria unificada.',
     variants: [ { label: '16 + 512 GB', ram: 16, storage: 512, price: 4599900, colors: ['macCielo', 'plata', 'estelar', 'medianoche'] } ] },
@@ -207,10 +207,10 @@ const PRODUCTS = [
     variants: [ { label: 'Lightning', price: 99900, colors: ['blanco'] } ] },
   { id: 'cable-usb-c', name: 'Cable USB-C 1 m', brand: 'apple', category: 'accesorios', device: 'cable', connector: 'usbc',
     blurb: 'Cable de carga y datos USB-C de 1 metro.',
-    variants: [ { label: '1 m', price: 119900, colors: ['blanco'] } ] },
+    variants: [ { label: '1 m', price: 129900, colors: ['blanco'] } ] },
   { id: 'cable-lightning', name: 'Cable Lightning 1 m', brand: 'apple', category: 'accesorios', device: 'cable', connector: 'lightning',
     blurb: 'Cable USB-C a Lightning de 1 metro.',
-    variants: [ { label: '1 m', price: 119900, colors: ['blanco'] } ] },
+    variants: [ { label: '1 m', price: 129900, colors: ['blanco'] } ] },
 ];
 
 /* ---------- helpers ---------- */

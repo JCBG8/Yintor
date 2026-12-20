@@ -547,7 +547,7 @@
           ${m.below
             ? `<div><dt>Promedio del mercado</dt><dd>${fmtCOP(m.avg)}</dd></div>
                <div class="pstudy__final"><dt>Precio Yintor</dt><dd>${fmtCOP(v.yintor)}</dd></div>
-               <p class="muted small">Yintor ya está en el precio del mercado, por eso no se aplica descuento adicional.</p>`
+               <p class="muted small">Este producto no tiene descuento sobre el precio Yintor.</p>`
             : `<div><dt>Precio base</dt><dd><s>${fmtCOP(v.base)}</s></dd></div>
                <div class="pstudy__disc"><dt>Descuento Yintor</dt><dd>−${fmtCOP(v.base - v.price)} <em>-${discOf(v)}%</em></dd></div>
                <div class="pstudy__final"><dt>Precio a pagar</dt><dd>${fmtCOP(v.price)}</dd></div>
