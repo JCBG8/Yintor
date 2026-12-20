@@ -861,19 +861,70 @@
     ];
     return `
     <section class="page-head"><div class="wrap"><span class="kicker">Nosotros</span><h1>Somos <span class="hl">Yintor</span></h1>
-      <p class="muted">Una tienda de tecnología enfocada en acercarte los mejores equipos al mejor precio.</p></div></section>
+      <p class="muted">Una tienda de tecnología enfocada en acercarte los mejores equipos al mejor precio, con la seguridad y la confianza de comprar productos originales y respaldados.</p></div></section>
     <section class="wrap section about">
       <div class="values">
         <div class="value reveal">${ICONS.phone}<h3>Variedad</h3><p class="muted">Desde un smartphone de entrada hasta un MacBook Pro: ${PRODUCTS.length} productos de ${Object.keys(BRANDS).length} marcas.</p></div>
         <div class="value reveal">${ICONS.shield}<h3>Confianza</h3><p class="muted">Equipos originales, nuevos y con información clara de cada versión y precio.</p></div>
         <div class="value reveal">${ICONS.cash}<h3>Pago fácil</h3><p class="muted">Paga por transferencia virtual o en efectivo, como te quede mejor.</p></div>
       </div>
+      ${policySection()}
       <div class="faq reveal">
         <h2>Preguntas frecuentes</h2>
         ${faq.map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${q}<span>+</span></summary><p class="muted">${a}</p></details>`).join('')}
       </div>
     </section>
     ${payStrip()}`;
+  }
+
+  /* ---- Política de la compañía (Nosotros): seguridad y confianza ---- */
+  function policySection() {
+    const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const I = {
+      seal: ic('<circle cx="12" cy="9" r="6"/><path d="M9.5 9l1.8 1.8L14.8 7.3"/><path d="M8.5 14l-1.5 8 5-3 5 3-1.5-8"/>'),
+      lock: ic('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/>'),
+      tag: ic('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'),
+      chat: ic('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>'),
+      back: ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+    };
+    const pillars = [
+      [ICONS.shield, 'Productos 100% originales', 'Solo vendemos equipos nuevos, originales y sellados de fábrica, de marcas reconocidas. Nunca réplicas, reacondicionados ni equipos de dudosa procedencia.'],
+      [I.seal, 'Garantía respaldada', 'Todos los productos cuentan con la garantía legal que exige el Estatuto del Consumidor (Ley 1480 de 2011) y con la garantía del fabricante. Si algo falla, te acompañamos en todo el proceso.'],
+      [I.tag, 'Precios claros, sin sorpresas', 'El precio que ves es el que pagas. Cada versión, capacidad y color tiene su precio publicado en pesos colombianos, sin cargos ocultos ni letra pequeña.'],
+      [I.lock, 'Tus datos están protegidos', 'Usamos tu información solo para atender tu pedido, de acuerdo con la Ley 1581 de 2012 de protección de datos personales. Nunca la vendemos ni la compartimos con terceros.'],
+      [ICONS.cash, 'Pagos seguros', 'Pagas por transferencia virtual o en efectivo, siempre con soporte de tu compra. Ningún asesor de Yintor te pedirá contraseñas, códigos de verificación ni datos de tus tarjetas.'],
+      [I.chat, 'Atención cercana y honesta', 'Un asesor real te confirma disponibilidad, color y precio antes de comprar, y resuelve tus dudas antes, durante y después de la compra.'],
+    ];
+    const steps = [
+      ['Revisa tu equipo al recibirlo', 'Verifica que la caja esté sellada y que el producto corresponda a lo que pediste.'],
+      ['Conserva tu comprobante', 'Tu soporte de pago y factura son la llave para hacer válida la garantía.'],
+      ['Escríbenos ante cualquier novedad', 'Te respondemos y gestionamos la garantía directamente contigo o con el fabricante.'],
+    ];
+    return `
+      <section class="policy reveal" aria-labelledby="policyTitle">
+        <div class="policy__hero">
+          <div class="policy__badge" aria-hidden="true">${ICONS.shield}</div>
+          <div>
+            <span class="kicker">Política de la compañía</span>
+            <h2 id="policyTitle">Compra con <span class="hl">tranquilidad</span>: tu seguridad y tu confianza son nuestra prioridad</h2>
+            <p class="muted">En Yintor creemos que comprar tecnología debe ser una experiencia segura. Por eso trabajamos con reglas claras que protegen a cada cliente, desde la primera pregunta hasta mucho después de la compra.</p>
+          </div>
+        </div>
+        <div class="policy__grid">
+          ${pillars.map(([ico, t, d]) => `<article class="policy__item"><span class="policy__ico">${ico}</span><h3>${t}</h3><p class="muted">${d}</p></article>`).join('')}
+        </div>
+        <div class="policy__foot">
+          <div class="policy__steps">
+            <h3>${I.back}Si algo no sale como esperabas</h3>
+            <ol>${steps.map(([t, d]) => `<li><b>${t}</b><span class="muted">${d}</span></li>`).join('')}</ol>
+            <p class="muted small">Si compras a distancia, tienes además el derecho de retracto que establece la ley colombiana, siempre que el producto se devuelva en las mismas condiciones en que lo recibiste.</p>
+          </div>
+          <blockquote class="policy__promise">
+            <p>“Nuestro compromiso es simple: que cada persona que compra en Yintor se sienta segura, bien informada y respaldada.”</p>
+            <footer>— Equipo Yintor</footer>
+          </blockquote>
+        </div>
+      </section>`;
   }
 
   function viewNotFound() {
