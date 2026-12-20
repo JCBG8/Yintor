@@ -95,13 +95,11 @@
 
   /* Imagen de la tarjeta: foto oficial del color elegido; si no hay, la ilustración */
   const CARD_PHOTO = { 'macbook-pro-m4-pro': 1, 'macbook-air-m5': 1 }; // portátiles: vista abierta
+  const SMALL = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   function cardArt(p, c) {
     const m = p.device === 'phone' && ((window.SPIN3D || {})[p.id] || {})[c];
-    if (m && !m.lap) { // pose: reverso inclinado detrás y frente delante, con las fotos reales
-      const d = Math.round(m.d * .7);
-      return `<div class="pose" style="--a:${m.a}" role="img" aria-label="${esc(p.name)} ${COLORS[c].name}, reverso y frente">
-          <div class="pose__ph pose__ph--back">${p3Model(m, 4, d)}</div>
-          <div class="pose__ph pose__ph--front">${p3Model(m, 4, d)}</div></div>`;
+    if (m && m.p) { // pose pre-renderizada (reverso detrás, frente delante): una sola imagen, liviana en celulares
+      return `<img class="card__photo card__pose" src="${m.p}" width="${m.pw}" height="${m.ph}" alt="${esc(p.name)} ${COLORS[c].name}, reverso y frente" loading="lazy" decoding="async"/>`;
     }
     const ph = ((window.COLOR_PHOTOS || {})[p.id] || {})[c];
     if (!ph) return deviceSVG(p, c);
@@ -245,7 +243,7 @@
           <div class="lap3__bottom"></div><img class="lap3__front" src="${m.e}" alt=""/><i class="lap3__back"></i><i class="lap3__side l"></i><i class="lap3__side r"></i></div>`;
     if (!m) return `<div class="spin3d__face">${deviceSVG(p, c)}</div>
           <div class="spin3d__face spin3d__face--back" aria-hidden="true">${deviceSVG(p, c)}</div>`;
-    return p3Model(m, 7, m.d, `${esc(p.name)} en 3D`);
+    return p3Model(m, SMALL ? 3 : 7, m.d, `${esc(p.name)} en 3D`);
   }
   /* Celular con grosor: cara de frente, cara de reverso y capas intermedias (fotos reales) */
   function p3Model(m, n, d, label) {
