@@ -681,14 +681,13 @@
     if (!phones.length) return `<div class="brandcard__media">${deviceSVG(hero, getSel(hero).color)}</div>`;
     return `<div class="brandcard__media brandrot" aria-hidden="true">
       ${phones.map((p, i) => `<div class="brandrot__slide${i ? '' : ' on'}">${cardArt(p, getSel(p).color)}<span class="brandrot__name">${esc(p.name)}</span></div>`).join('')}
-      ${phones.length > 1 ? `<i class="brandrot__bar"></i>` : ''}</div>`;
+      </div>`;
   }
   let brandTimer = 0;
   function bindBrands() {
     clearInterval(brandTimer); brandTimer = 0;
     const rots = $$('.brandrot'); if (!rots.length) return;
-    const restartBars = () => rots.forEach(r => { const b = r.querySelector('.brandrot__bar'); if (b) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } });
-    restartBars();
+
     brandTimer = setInterval(() => {
       if (!document.body.contains(rots[0])) { clearInterval(brandTimer); brandTimer = 0; return; }
       rots.forEach(r => {
@@ -696,7 +695,6 @@
         const i = [...sl].findIndex(x => x.classList.contains('on'));
         sl[i].classList.remove('on'); sl[(i + 1) % sl.length].classList.add('on');
       });
-      restartBars();
     }, BRAND_DUR);
   }
 

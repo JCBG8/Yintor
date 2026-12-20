@@ -669,8 +669,5 @@ kbd { font-family: var(--font); font-size: .72rem; padding: 3px 7px; border-radi
 .brandrot__slide { position: absolute; inset: 0; opacity: 0; transform: translateX(18px) scale(.97); transition: opacity .7s var(--ease), transform .7s var(--ease); }
 .brandrot__slide.on { opacity: 1; transform: none; }
 .brandrot__name { position: absolute; left: 0; right: 0; bottom: -22px; text-align: center; font-size: .82rem; font-weight: 700; color: var(--muted); }
-.brandrot__bar { position: absolute; left: 30%; right: 30%; bottom: -32px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.brandrot__bar::after { content: ''; position: absolute; inset: 0; background: var(--orange); transform-origin: left; animation: brandbar 8s linear infinite; }
-@keyframes brandbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .brandrot__slide { transition: none; } }
 .brandrot__slide .pose { width: min(100%, 330px); margin: 0 auto; }
